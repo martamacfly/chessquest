@@ -1,7 +1,7 @@
 {
   "name": "ChessQuest",
   "short_name": "ChessQuest",
-  "description": "Juego privado de estrategia y preguntas para dos.",
+  "description": "Juego de estrategia y preguntas para dos jugadores.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
