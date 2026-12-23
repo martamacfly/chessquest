@@ -157,6 +157,7 @@ dd { text-align: right; }
 .ventana :focus-visible { outline-color: #19509a; }
 .ventana h2:focus { outline: none; }
 .ventana .vidas i.perdida { background: #b3a88e; }
+.pasos { padding-left: 24px; display: grid; gap: 8px; }
 .contendientes { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; text-align: center; }
 .contendientes > span { align-self: center; font-family: var(--titulos); font-style: italic; }
 .contendientes .ficha { width: 96px; margin: 0 auto 8px; }
@@ -447,7 +448,7 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
   const PREGUNTAS = {
     deportes: {
       nombre: 'Deportes', nivel: 'Fácil', preguntas: [
-        ["¿Qué ciudad acogió los Juegos Olímpicos de 1992?", "Barcelona", "Atlanta", "Seúl", "Atenas"],
+        ["¿Qué ciudad acogió los Juegos Olímpicos de verano de 1992?", "Barcelona", "Atlanta", "Seúl", "Atenas"],
         ["¿Qué país ganó el primer Mundial de fútbol, en 1930?", "Uruguay", "Brasil", "Argentina", "Italia"],
         ["¿Cuántos jugadores por equipo hay en el campo en el rugby union?", "15", "11", "13", "9"],
         ["¿Cuántos jugadores de un equipo de voleibol hay en la pista?", "6", "5", "7", "8"],
@@ -561,7 +562,7 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿Qué vitamina produce la piel con la luz del sol?", "Vitamina D", "Vitamina C", "Vitamina A", "Vitamina K"],
         ["¿Quién formuló la teoría de la evolución por selección natural?", "Charles Darwin", "Gregor Mendel", "Louis Pasteur", "Carl Linneo"],
         ["¿Qué metal es líquido a temperatura ambiente?", "Mercurio", "Plomo", "Estaño", "Aluminio"],
-        ["¿Qué parte de la célula guarda el ADN en animales y plantas?", "Núcleo", "Membrana", "Citoplasma", "Ribosoma"],
+        ["¿Qué parte de la célula guarda la mayor parte del ADN en animales y plantas?", "Núcleo", "Membrana", "Citoplasma", "Ribosoma"],
         ["¿Cuál es el órgano más grande del cuerpo humano?", "Piel", "Hígado", "Pulmones", "Cerebro"],
         ["¿Qué planeta es conocido como el planeta rojo?", "Marte", "Venus", "Júpiter", "Mercurio"],
         ["¿Qué descubrió Alexander Fleming en 1928?", "La penicilina", "La vacuna de la viruela", "Los rayos X", "La aspirina"],
@@ -569,7 +570,7 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿Qué animal pone los huevos más grandes en la actualidad?", "Avestruz", "Emú", "Águila", "Cocodrilo"],
         ["¿Qué aparato mide la presión atmosférica?", "Barómetro", "Termómetro", "Higrómetro", "Anemómetro"],
         ["¿Cómo se llama el paso de sólido a gas sin pasar por líquido?", "Sublimación", "Evaporación", "Fusión", "Condensación"],
-        ["¿Qué insecto produce la miel?", "Abeja", "Avispa", "Hormiga", "Abejorro carpintero"],
+        ["¿Qué insecto produce la miel que solemos comer?", "Abeja", "Mariposa", "Mosca", "Escarabajo"],
         ["¿De qué está hecho principalmente un diamante?", "Carbono", "Silicio", "Calcio", "Cuarzo"],
         ["¿Qué misión llevó a las primeras personas a pisar la Luna?", "Apolo 11", "Apolo 13", "Vostok 1", "Voyager 1"],
         ["¿Cuánto tarda la luz del Sol en llegar a la Tierra?", "Unos 8 minutos", "Unos 8 segundos", "Una hora", "Un día"],
@@ -588,7 +589,7 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿Qué muro cayó en 1989?", "El de Berlín", "El de Adriano", "La Gran Muralla", "El de los Lamentos"],
         ["¿Quién fue el primer emperador romano?", "Augusto", "Julio César", "Nerón", "Trajano"],
         ["¿En qué año empezó la Revolución francesa?", "1789", "1689", "1812", "1848"],
-        ["¿Qué reina envió a Colón en su primer viaje junto a Fernando?", "Isabel I de Castilla", "Juana la Loca", "Isabel II", "María Tudor"],
+        ["¿Qué reina apoyó, junto a Fernando, el primer viaje de Colón?", "Isabel I de Castilla", "Juana la Loca", "Isabel II", "María Tudor"],
         ["¿Quién inventó la imprenta de tipos móviles en Europa?", "Johannes Gutenberg", "Leonardo da Vinci", "Thomas Edison", "Martín Lutero"],
         ["¿Qué imperio tenía su capital en Cuzco?", "Inca", "Azteca", "Maya", "Olmeca"],
         ["¿Quién fue el primer presidente de Estados Unidos?", "George Washington", "Abraham Lincoln", "Thomas Jefferson", "John Adams"],
@@ -615,7 +616,7 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿En qué ciudad griega nació la democracia antigua más conocida?", "Atenas", "Esparta", "Corinto", "Tebas"],
         ["¿Qué líder indio defendió la resistencia no violenta?", "Mahatma Gandhi", "Jawaharlal Nehru", "Indira Gandhi", "Rabindranath Tagore"],
         ["¿En qué siglo cayó el Imperio romano de Occidente?", "Siglo V", "Siglo I", "Siglo III", "Siglo X"],
-        ["¿Qué guerra enfrentó a España consigo misma entre 1936 y 1939?", "La Guerra Civil", "La guerra de Sucesión", "La guerra de la Independencia", "La guerra de Cuba"],
+        ["¿Qué guerra vivió España entre 1936 y 1939?", "La Guerra Civil", "La guerra de Sucesión", "La guerra de la Independencia", "La guerra de Cuba"],
         ["¿Qué rey inglés rompió con Roma y tuvo seis esposas?", "Enrique VIII", "Ricardo III", "Jacobo I", "Carlos I"],
         ["¿En qué ciudad fue asesinado John F. Kennedy?", "Dallas", "Washington", "Nueva York", "Memphis"],
         ["¿Cómo se llamaban los guerreros nobles del Japón feudal?", "Samuráis", "Ninjas", "Jenízaros", "Hoplitas"],
@@ -1360,11 +1361,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const ficha = (tipo, jugador) => `<span class="ficha bando-${jugador}">${dibujo(tipo)}</span>`;
   const corazones = (vidas, total) => `<span class="vidas" aria-hidden="true">${'<i></i>'.repeat(vidas)}${'<i class="perdida"></i>'.repeat(total - vidas)}</span>`;
 
-  // El navegador avisa cuando el juego se puede instalar como app.
+  // ---------- Instalar como app ----------
+  // El botón está siempre a la vista. Si el navegador permite instalar, abre su ventana; si no, explica cómo hacerlo.
   let oferta = null;
-  const mostrarInstalar = () => { const b = document.getElementById('instalar'); if (b) b.hidden = !oferta; };
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); oferta = e; mostrarInstalar(); });
-  addEventListener('appinstalled', () => { oferta = null; mostrarInstalar(); });
+  const yaEsApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !location.protocol.startsWith('http');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); oferta = e; });
+  addEventListener('appinstalled', () => { oferta = null; });
+
+  async function instalar() {
+    if (oferta) { const o = oferta; oferta = null; return o.prompt(); }
+    const n = navigator.userAgent;
+    const apple = /iPhone|iPad|iPod/.test(n) || (/Macintosh/.test(n) && navigator.maxTouchPoints > 1);
+    const pasos = apple ? ['Abre esta página en Safari.', 'Pulsa el botón Compartir, el cuadrado con una flecha hacia arriba.', 'Elige «Añadir a pantalla de inicio».']
+      : /Android/.test(n) ? ['Abre esta página en Chrome.', 'Pulsa el menú ⋮, arriba a la derecha.', 'Elige «Instalar aplicación» o «Añadir a pantalla de inicio».']
+      : ['Abre esta página en Chrome o Edge.', 'Pulsa el icono de instalar, a la derecha de la barra de direcciones.', 'Si no aparece, busca la opción de instalar en el menú del navegador.'];
+    await preguntarCapa(`<h2 id="titulo-ventana">Instalar ChessQuest</h2>
+      <ol class="pasos">${pasos.map(t => `<li>${t}</li>`).join('')}</ol>
+      <p>Si ya lo tienes instalado, búscalo entre tus aplicaciones.</p>
+      <div class="acciones"><button class="principal" data-valor="ok">Entendido</button></div>`);
+    cerrarCapa();
+    const b = document.getElementById('instalar');
+    if (b) b.focus();
+  }
 
   // ---------- Ventanas ----------
   function abrirCapa(html, clase = '') {
@@ -1408,10 +1426,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         <fieldset><legend>Tiempo por pregunta</legend><div class="opciones">${radios('segundos', [[15, '15 s'], [20, '20 s'], [30, '30 s'], [0, 'Sin límite']])}</div></fieldset>
         <button class="principal">Reclutar ejércitos</button>
       </form>
-      <button class="secundario" id="instalar" hidden>Instalar como app</button>
+      <button class="secundario" id="instalar" ${yaEsApp ? 'hidden' : ''}>Instalar como app</button>
       <details class="panel reglas"><summary>Cómo se juega</summary>${textoReglas()}</details>`;
-    mostrarInstalar();
-    document.getElementById('instalar').addEventListener('click', () => { if (oferta) oferta.prompt(); oferta = null; mostrarInstalar(); });
+    document.getElementById('instalar').addEventListener('click', instalar);
     document.getElementById('ajustes').addEventListener('submit', e => {
       e.preventDefault();
       const d = new FormData(e.target);
