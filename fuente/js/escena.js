@@ -40,8 +40,29 @@
 
   // Todas miran hacia +z y se apoyan en y = 0.
   const FIGURAS = {
+    bufon: b => [
+      malla(cil(0.15, 0.26, 0.42), b.claro, 0, 0.21, 0),
+      malla(cil(0.19, 0.27, 0.09), ORO, 0, 0.4, 0),
+      malla(bola(0.175), '#fff3d4', 0, 0.59, 0),
+      malla(caja(0.31, 0.075, 0.07), '#52336c', 0, 0.61, 0.13),
+      ...[-1, 1].flatMap(s => [
+        malla(bola(0.022), '#fff3d4', s * 0.067, 0.62, 0.17),
+        malla(cono(0.126, 0.36), '#703b88', s * 0.19, 0.82, 0, 0, 0, -s * 1.05),
+        malla(bola(0.055), ORO, s * 0.35, 0.9, 0),
+        malla(bola(0.071), '#fff3d4', s * 0.27, 0.33, 0.08)
+      ]),
+      malla(cono(0.15, 0.32), b.claro, 0, 0.87, 0),
+      malla(bola(0.06), ORO, 0, 1.04, 0),
+      malla(cil(0.205, 0.2, 0.05), ORO, 0, 0.71, 0),
+      malla(new T.OctahedronGeometry(0.082), '#ffcf52', 0, 0.23, 0.21)
+    ],
     enano: b => [
-      malla(cil(0.2, 0.27, 0.34), b.claro, 0, 0.17, 0),
+      ...[-1, 1].map(s => {
+        const pie = malla(caja(0.17, 0.13, 0.26), '#482e25', s * 0.115, 0.065, 0.04);
+        pie.userData.pie = s;
+        return pie;
+      }),
+      malla(cil(0.2, 0.27, 0.25), b.claro, 0, 0.22, 0),
       malla(cil(0.25, 0.25, 0.06), MADERA, 0, 0.14, 0),
       malla(bola(0.17), PIEL, 0, 0.44, 0),
       malla(cono(0.17, 0.36, 7), '#c4622a', 0, 0.27, 0.13, Math.PI - 0.25),
@@ -97,7 +118,9 @@
         const p = [[0, 0, 0], [0.36, 0.5, -0.08], [0.52, 0.16, -0.12], [0.34, 0.08, -0.1], [0.24, -0.06, -0.06]];
         g.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 0, 2, 3, 0, 3, 4].flatMap(i => [p[i][0] * s, p[i][1], p[i][2]]), 3));
         g.computeVertexNormals();
-        return malla(g, b.oscuro, s * 0.12, 0.48, -0.08);
+        const ala = malla(g, b.oscuro, s * 0.12, 0.48, -0.08);
+        ala.userData.ala = s;
+        return ala;
       };
       const cuerpo = malla(bola(0.25), b.claro, 0, 0.3, -0.03);
       cuerpo.scale.set(1, 1, 1.25);
@@ -134,7 +157,7 @@
       malla(bola(0.07), b.claro, 0.35, 0.86, 0.1, 0, 0, 0, 0.3)
     ]
   };
-  const ALTO = { enano: 0.8, elfo: 0.95, mago: 1.3, golem: 1, dragon: 1.2, rey: 1.18 };
+  const ALTO = { enano: 0.8, elfo: 0.95, mago: 1.3, bufon: 1.1, golem: 1, dragon: 1.2, rey: 1.18 };
 
   const texturasVidas = new Map();
   function materialVidas(vidas, total) {
@@ -172,14 +195,16 @@
     const cuerpo = new T.Group();
     cuerpo.add(...FIGURAS[p.tipo](b));
     cuerpo.position.y = 0.14;
-    cuerpo.rotation.y = redonda ? Math.PI * 0.4 : 0.15; // Los rojos, de tres cuartos, para que se les reconozca.
+    cuerpo.rotation.y = redonda ? Math.PI * 0.28 : -0.22;
+    cuerpo.scale.setScalar(0.9);
     g.add(cuerpo);
     const vidas = new T.Sprite(materialVidas(p.vidas, total));
-    vidas.scale.set(0.66, 0.22, 1);
-    vidas.position.y = ALTO[p.tipo] + 0.32;
+    vidas.scale.set(0.6, 0.2, 1);
+    vidas.position.y = ALTO[p.tipo] * cuerpo.scale.y + 0.32;
     vidas.renderOrder = 5;
     g.add(vidas);
-    g.userData = { cuerpo, vidas, valor: p.vidas, total };
+    g.userData = { cuerpo, vidas, valor: p.vidas, total, tipo: p.tipo, frente: cuerpo.rotation.y,
+      pies: cuerpo.children.filter(m => m.userData.pie), alas: cuerpo.children.filter(m => m.userData.ala) };
     return g;
   }
 
@@ -198,7 +223,7 @@
     const camara = new T.PerspectiveCamera(32, 1, 0.1, 200);
     const rayo = new T.Raycaster();
     let escena = new T.Scene(), lado = 5, casillas = [], piezas = new Map(), marcas = [], foco, elegida = null;
-    const VISTA = { azimut: 0, elevacion: 0.95, zoom: 1, x: 0, z: 0 }; // x, z: punto del tablero al que se mira
+    const VISTA = { azimut: 0, elevacion: 1.06, zoom: 1, x: 0, z: 0 }; // x, z: punto del tablero al que se mira
     const vista = { ...VISTA };
     let viaje = null; // movimiento de cámara en curso, pedido con los botones
     let activo = false, pedido = 0;
@@ -345,6 +370,31 @@
       pintar();
     }
     const suave = t => t * t * (3 - 2 * t);
+    const giroCorto = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+    function desplazar(g, x, z) {
+      const { cuerpo, frente, tipo, alas, pies, vidas } = g.userData;
+      const x0 = g.position.x, z0 = g.position.z;
+      const rumbo = giroCorto(frente, Math.atan2(x - x0, z - z0));
+      const ciclos = Math.ceil(Math.hypot(x - x0, z - z0)) + 1;
+      animar(620, t => {
+        const avance = suave(t), arco = Math.sin(t * Math.PI);
+        const paso = Math.sin(t * ciclos * Math.PI * 2);
+        const vuelo = tipo === 'dragon' ? arco * (0.72 + 0.055 * paso) : 0;
+        g.position.set(x0 + (x - x0) * avance, 0, z0 + (z - z0) * avance);
+        cuerpo.rotation.y = frente + rumbo * suave(Math.min(1, t * 5, (1 - t) * 5));
+        cuerpo.position.y = 0.14 + (alas.length ? vuelo : pies.length ? Math.abs(paso) * 0.04 : arco * 0.2);
+        vidas.position.y = ALTO[tipo] * cuerpo.scale.y + 0.32 + vuelo;
+        for (const pie of pies) {
+          const fase = pie.userData.pie * paso;
+          pie.position.z = 0.04 + fase * 0.15;
+          pie.position.y = 0.065 + Math.max(0, fase) * 0.09;
+          cuerpo.rotation.z = paso * 0.095;
+        }
+        for (const ala of alas) ala.rotation.z = ala.userData.ala * arco * (0.75 * paso - 0.28);
+        if (tipo === 'bufon') cuerpo.rotation.y += avance * Math.PI * 2;
+      }, () => { cuerpo.rotation.y = frente; });
+    }
 
     // estado: { piezas, vidasDe, elegida, destinos: Set, atacables: Set, foco } con casillas como "x,y"
     function actualizar(estado) {
@@ -381,8 +431,7 @@
           piezas.set(p.id, g);
           escena.add(g);
         } else if (g.userData.x !== p.x || g.userData.y !== p.y) {
-          const x0 = g.position.x, z0 = g.position.z;
-          animar(360, t => { g.position.set(x0 + (x - x0) * suave(t), Math.sin(t * Math.PI) * 0.28, z0 + (z - z0) * suave(t)); });
+          desplazar(g, x, z);
         }
         g.userData.x = p.x; g.userData.y = p.y;
         if (g.userData.valor !== p.vidas) {
@@ -402,16 +451,50 @@
       pintar();
     }
 
-    // La pieza que gana embiste a la otra y vuelve a su sitio.
-    function golpe(idGana, idPierde) {
-      const a = piezas.get(idGana), b = piezas.get(idPierde);
+    // Los combatientes se encaran, chocan y se separan antes de resolver el daño.
+    function pelea(idA, idD, gana) {
+      const a = piezas.get(idA), b = piezas.get(idD);
       if (!a || !b || !activo || sinAnimacion.matches) return Promise.resolve();
-      const o = a.position.clone(), d = b.position.clone().sub(o).multiplyScalar(0.45);
-      animar(460, t => {
-        const f = t < 0.35 ? -0.25 * Math.sin(t / 0.35 * Math.PI) : Math.sin((t - 0.35) / 0.65 * Math.PI);
-        a.position.set(o.x + d.x * f, Math.max(0, f) * 0.16, o.z + d.z * f);
+      const eje = b.position.clone().sub(a.position).normalize();
+      const centro = a.position.clone().lerp(b.position, 0.5);
+      const fuego = gana === 'atacante' && a.userData.tipo === 'dragon';
+      const chispas = new T.Group();
+      for (let i = 0; i < 10; i++) {
+        const chispa = malla(new T.OctahedronGeometry(0.055), i % 2 ? '#fff1aa' : fuego ? '#ff531b' : ORO, 0, 0, 0, 0, 0, i, 1);
+        chispa.scale.y = 2;
+        chispas.add(chispa);
+      }
+      escena.add(chispas);
+      const duracion = 1050;
+      const pulso = (t, inicio, fin) => Math.sin(Math.PI * Math.max(0, Math.min(1, (t - inicio) / (fin - inicio))));
+      animar(duracion, t => {
+        const choque = pulso(t, 0.24, 0.7);
+        const rebote = pulso(t, 0.47, 0.92);
+        for (const g of [a, b]) {
+          const { cuerpo, frente, alas } = g.userData;
+          const signo = g === a ? 1 : -1;
+          const pierde = !gana || gana === (g === a ? 'defensor' : 'atacante');
+          const angulo = Math.atan2(signo * eje.x, signo * eje.z);
+          cuerpo.rotation.y = frente + giroCorto(frente, angulo) * suave(Math.min(1, t * 5, (1 - t) * 5));
+          cuerpo.rotation.x = 0.23 * choque - (pierde ? 0.44 * rebote : 0);
+          cuerpo.position.copy(eje).multiplyScalar(signo * (0.22 * choque - 0.1 * pulso(t, 0, 0.25) - (pierde ? 0.23 * rebote : 0)));
+          cuerpo.position.y = 0.14 + choque * (alas.length ? 0.28 : 0.08);
+          for (const ala of alas) ala.rotation.z = ala.userData.ala * choque * Math.sin(t * 22);
+        }
+        const f = Math.max(0, Math.min(1, (t - 0.41) / 0.42));
+        chispas.visible = f > 0 && f < 1;
+        chispas.position.copy(centro).addScaledVector(eje, fuego ? f * 0.48 : 0);
+        chispas.position.y = 0.75;
+        chispas.children.forEach((m, i) => {
+          const r = f * (fuego ? 0.4 : 0.78);
+          m.position.set(r * Math.cos(i * 2.4), r * Math.sin(i * 2.4) + f * 0.25, r * Math.cos(i * 1.7));
+          m.scale.setScalar((fuego ? 2.5 : 1.4) * Math.sin(f * Math.PI));
+        });
+      }, () => {
+        escena.remove(chispas);
+        chispas.children.forEach(m => m.geometry.dispose());
       });
-      return new Promise(r => setTimeout(r, 480)); // No depende de los cuadros, por si la pestaña está oculta.
+      return new Promise(r => setTimeout(r, duracion + 40));
     }
 
     // ---------- Ratón y dedo ----------
@@ -493,7 +576,7 @@
     return {
       montar(c) { medidor.disconnect(); contenedor = c; c.prepend(lienzo); activo = true; medidor.observe(c); pintar(); },
       desmontar() { medidor.disconnect(); lienzo.remove(); contenedor = null; activo = false; animaciones.clear(); dedos.clear(); },
-      nueva, actualizar, enfocar, golpe,
+      nueva, actualizar, enfocar, pelea,
       // Movimientos de cámara para los botones.
       camara(orden) {
         // Si aún se está moviendo, la orden se suma a la posición a la que iba.

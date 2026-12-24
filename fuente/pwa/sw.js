@@ -1,4 +1,4 @@
-// Guarda la página cifrada para poder abrirla sin conexión.
+// Guarda la página para poder abrirla sin conexión.
 // Con conexión se pide siempre la versión nueva; la copia solo se usa si falla la red.
 const CACHE = 'chessquest-v1';
 const ARCHIVOS = ['./', 'app.webmanifest', 'icono-192.png', 'icono-512.png', 'icono-180.png'];

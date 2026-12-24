@@ -6,6 +6,17 @@
   const ojos = (y, a = 27, b = 37) => `<circle cx="${a}" cy="${y}" r="1.9" fill="${OJO}"/><circle cx="${b}" cy="${y}" r="1.9" fill="${OJO}"/>`;
 
   const DIBUJOS = {
+    bufon: `
+      <path d="M10 60q3-18 22-18t22 18" fill="var(--bando)"/>
+      <path d="M12 43l9 12 5-6 6 10 6-10 5 6 9-12z" fill="#e9b93f"/>
+      <ellipse cx="32" cy="33" rx="14" ry="15" fill="#fff3d4"/>
+      <path d="M17 29q8-2 15 3 7-5 15-3l-5 9-10-3-10 3z" fill="#52336c"/>
+      <path d="M23 32l6 1-4 2zm18 0-6 1 4 2z" fill="white"/>
+      <path d="M27 40q5 5 10 0" fill="none" stroke="#9e2934" stroke-width="2"/>
+      <path d="M16 28Q14 15 5 20q9-17 24-5L33 5l7 10q14-9 19 5-8-4-11 8z" fill="#703b88"/>
+      <path d="M23 27L33 5l8 22z" fill="var(--bando)"/>
+      <path d="M16 26h32" stroke="#da9e2f" stroke-width="4"/>
+      <g fill="#ffd257"><circle cx="6" cy="20" r="3"/><circle cx="58" cy="20" r="3"/><circle cx="33" cy="6" r="3"/></g>`,
     enano: `
       <path d="M10 60q2-15 22-15t22 15z" fill="var(--bando)"/>
       <path d="M17 24Q7 22 7 9q5 8 14 8zM47 24q10-2 10-15-5 8-14 8z" fill="#efe3c4"/>
