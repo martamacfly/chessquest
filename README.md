@@ -24,3 +24,21 @@ Si `index.html` da conflicto con otra pull request, actualiza tu rama, resuelve 
 | `fuente/js/escena.js` | Tablero 3D |
 | `fuente/js/dibujos.js` | Retratos de las tropas |
 | `fuente/js/vendor/` | three.js (licencia MIT) |
+
+## Duelos y tropas
+
+Cada acierto suma un punto. Se juegan tres rondas salvo que alguien lleve dos puntos de ventaja tras la segunda. El empate final no causa daño. Cada pareja de preguntas comparte tema y dificultad (1 fácil, 2 medio, 3 difícil). Los niveles son estimaciones editoriales. Al ampliar el banco conviene añadir parejas del mismo nivel y tema.
+
+El dragón tiene dos vidas y conserva su doble daño al atacar. El bufón cuesta tres puntos, tiene dos vidas y avanza hasta tres casillas. Cuando ataca, su Ruleta elige sin reemplazo tres temas, uno por ronda.
+
+## Comprobar la jugabilidad
+
+Desde la raíz, después de generar la web:
+
+- `node fuente/herramientas/jugabilidad.js` juega en Chromium a dos anchos de pantalla, comprueba duelos de dos y tres rondas, la revancha, las ayudas del gólem y el historial de preguntas. Requiere el paquete `playwright` y su Chromium. La variable `CHROMIUM` permite indicar otro ejecutable.
+- `node fuente/herramientas/animaciones.js` requiere también WebGL. Comprueba los pasos del enano, el vuelo del dragón, el combate y un empate con el bufón.
+- `node fuente/herramientas/equilibrio.js` simula 8.400 partidas con las reglas vigentes. Añade `--dragon-3` para comparar con un dragón de tres vidas solo en la simulación.
+
+El torneo usa 15 puntos por bando, incluido el rey. Cada composición disputa 200 partidas contra cada una de las otras seis por perfil, alternando la iniciativa. Ambos jugadores conocen el 25 % o el 75 % de las respuestas y, en el resto, eligen al azar entre las opciones disponibles. Atacan al rey si pueden, luego a cualquier rival y, si no hay ataque, se acercan al rey. `primero` cuenta victorias de quien mueve primero y `largas` partidas sin resolver tras 150 turnos.
+
+Los resultados comparan composiciones con esa estrategia. El tamaño del tablero depende del ejército más numeroso. El simulador no mide cuánto sabe cada persona de cada tema ni cómo aprovecharía una formación defensiva.

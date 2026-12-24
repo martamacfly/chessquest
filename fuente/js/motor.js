@@ -8,12 +8,13 @@
     elfo: { nombre: 'Elfo', puntos: 2, vidas: 1, pasos: 4, tema: 'geografia', habilidad: 'Paso ligero', efecto: 'Puede atravesar otras piezas al moverse.' },
     mago: { nombre: 'Mago', puntos: 3, vidas: 1, pasos: 3, tema: 'ciencia', habilidad: 'Clarividencia', efecto: 'Se le quitan dos respuestas incorrectas.' },
     golem: { nombre: 'Gólem', puntos: 4, vidas: 3, pasos: 2, tema: 'historia', habilidad: 'Muralla', efecto: 'Al defender, tiene un segundo intento si falla.' },
-    dragon: { nombre: 'Dragón', puntos: 5, vidas: 3, pasos: 4, tema: 'cine', habilidad: 'Aliento de fuego', efecto: 'Al ganar atacando, quita dos vidas.' },
+    bufon: { nombre: 'Bufón', puntos: 3, vidas: 2, pasos: 3, tema: null, habilidad: 'Ruleta', efecto: 'Al atacar, sortea un tema distinto en cada ronda para ambos jugadores.' },
+    dragon: { nombre: 'Dragón', puntos: 5, vidas: 2, pasos: 4, tema: 'cine', habilidad: 'Aliento de fuego', efecto: 'Al ganar atacando, quita dos vidas.' },
     rey: { nombre: 'Rey', puntos: 3, vidas: 3, pasos: 2, tema: 'arte', habilidad: 'Autoridad', efecto: 'Los aliados a su lado tienen una respuesta incorrecta menos al defender.' }
   };
-  const RECLUTABLES = ['enano', 'elfo', 'mago', 'golem', 'dragon'];
+  const RECLUTABLES = ['enano', 'elfo', 'mago', 'bufon', 'golem', 'dragon'];
   const MAX_PIEZAS = 16;
-  const MAX_DESEMPATES = 3;
+  const RONDAS = 3;
   const DIRECCIONES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
   // ---------- Reclutamiento ----------
@@ -55,7 +56,7 @@
 
   // Devuelve [{tipo, columna, fila}] con fila 0 = retaguardia y 1 = vanguardia.
   function formacion(ejercito, lado) {
-    const orden = ['golem', 'enano', 'dragon', 'elfo', 'mago'];
+    const orden = ['golem', 'enano', 'dragon', 'bufon', 'elfo', 'mago'];
     const tropas = ejercito.filter(t => t !== 'rey').sort((a, b) => orden.indexOf(a) - orden.indexOf(b));
     const nDelante = Math.min(lado, Math.ceil(tropas.length * 0.6));
     const delante = tropas.slice(0, nDelante);
@@ -142,7 +143,18 @@
   }
 
   // ---------- Duelo ----------
-  // Las ayudas no se suman: se aplica la mejor.
+  function temasDuelo(tipo, banco, azar = Math.random) {
+    const tema = TROPAS[tipo].tema;
+    return tema ? Array(RONDAS).fill(tema) : barajar(Object.keys(banco), azar).slice(0, RONDAS);
+  }
+
+  function resultado(ronda, a, d) {
+    const terminado = ronda >= RONDAS || Math.abs(a - d) > RONDAS - ronda;
+    const gana = !terminado || a === d ? null : a > d ? 'atacante' : 'defensor';
+    return { terminado, gana, a, d };
+  }
+
+  // Solo se aplica el mejor descarte. Muralla es un intento extra y sí se acumula.
   function ayudas(b, pieza, defiende) {
     const aliadoAlLado = tipo => b.piezas.some(p => p !== pieza && p.jugador === pieza.jugador && p.tipo === tipo && contiguas(p, pieza));
     const segundoIntento = pieza.tipo === 'golem' && defiende;
@@ -183,22 +195,42 @@
     return l;
   }
 
-  // Reparte preguntas sin repetir hasta agotar las de cada tema. Después vuelven a salir, empezando por la mitad más antigua.
-  // vistas: textos ya usados por tema, del más antiguo al más reciente. guardar(vistas) se llama tras cada pregunta.
+  // Al agotar un tema vuelven a entrar en el sorteo solo las más antiguas (un 10 %).
+  // vistas: textos ya usados por tema, del más antiguo al más reciente.
   function crearMazo(banco, azar = Math.random, vistas = {}, guardar = () => {}) {
-    return function sacar(tema) {
+    const elegir = lista => lista[Math.floor(azar() * lista.length)];
+    function preparar([texto, correcta, b, c, d, nivel]) {
+      return { texto, correcta, nivel, opciones: barajar([correcta, b, c, d], azar) };
+    }
+    return function sacar(tema, enPareja = false) {
       const todas = banco[tema].preguntas;
       const existe = new Set(todas.map(p => p[0]));
-      let usadas = (Array.isArray(vistas[tema]) ? vistas[tema] : []).filter(t => existe.has(t));
-      let libres = todas.filter(p => !usadas.includes(p[0]));
+      const usadas = new Set((Array.isArray(vistas[tema]) ? vistas[tema] : []).filter(t => existe.has(t)));
+      const disponibles = () => todas.filter(p => !usadas.has(p[0]));
+      let libres = disponibles();
       if (!libres.length) {
-        usadas = usadas.slice(Math.ceil(usadas.length / 2));
-        libres = todas.filter(p => !usadas.includes(p[0]));
+        const antiguas = usadas.values();
+        for (let i = 0; i < Math.ceil(todas.length / 10); i++) usadas.delete(antiguas.next().value);
+        libres = disponibles();
       }
-      const [texto, correcta, ...malas] = libres[Math.floor(azar() * libres.length)];
-      vistas[tema] = [...usadas, texto];
+      const primera = elegir(libres);
+      const elegidas = [primera];
+      if (enPareja) {
+        const mismoNivel = p => p !== primera && p[5] === primera[5];
+        const otras = libres.filter(mismoNivel);
+        // Un historial antiguo puede dejar una pregunta sin pareja.
+        // En ese caso recuperamos la más antigua de su nivel.
+        const segunda = otras.length ? elegir(otras) :
+          todas.filter(mismoNivel).sort((a, b) => vistas[tema].indexOf(a[0]) - vistas[tema].indexOf(b[0]))[0];
+        elegidas.push(segunda);
+      }
+      for (const [texto] of elegidas) {
+        usadas.delete(texto);
+        usadas.add(texto);
+      }
+      vistas[tema] = [...usadas];
       guardar(vistas);
-      return { texto, correcta, opciones: barajar([correcta, ...malas], azar) };
+      return enPareja ? elegidas.map(preparar) : preparar(primera);
     };
   }
 
@@ -207,7 +239,7 @@
   }
 
   const Motor = {
-    TROPAS, RECLUTABLES, MAX_PIEZAS, MAX_DESEMPATES,
+    TROPAS, RECLUTABLES, MAX_PIEZAS, RONDAS, temasDuelo, resultado,
     crearReclutamiento, puedeReclutar, reclutar, plantarse, reclutamientoTerminado,
     tamanoTablero, crearBatalla, piezaEn, alcance, puedeMover, mover, pasarTurno,
     ayudas, resolverDuelo, crearMazo, respuestasQuitadas

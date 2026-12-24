@@ -17,15 +17,65 @@ const mesa = (piezas, lado = 5) => ({ lado, piezas, turno: 0, ganador: null });
 const va = (b, p, x, y) => M.alcance(b, p).movimientos.some(m => m.x === x && m.y === y);
 
 test('el banco de preguntas está bien formado', () => {
+  const enunciados = new Set();
   for (const [tema, { preguntas }] of Object.entries(PREGUNTAS)) {
-    assert.ok(preguntas.length >= 80, tema);
-    assert.equal(new Set(preguntas.map(p => p[0])).size, preguntas.length, 'repetidas en ' + tema);
+    assert.ok(preguntas.length >= 200, tema);
     for (const p of preguntas) {
-      assert.equal(p.length, 5, p[0]);
-      assert.equal(new Set(p.slice(1)).size, 4, p[0]);
+      assert.equal(p.length, 6, p[0]);
+      assert.ok([1, 2, 3].includes(p[5]));
+      assert.ok(p.slice(0, 5).every(t => t.trim() && t === t.trim()), p[0]);
+      const normal = p.slice(0, 5).map(t => t.normalize('NFC').toLowerCase().replace(/\s+/g, ' '));
+      assert.match(normal[0], /^¿.+\?$/);
+      assert.ok(!enunciados.has(normal[0]), p[0]);
+      enunciados.add(normal[0]);
+      assert.equal(new Set(normal.slice(1)).size, 4, p[0]);
     }
   }
-  for (const t of Object.values(M.TROPAS)) assert.ok(PREGUNTAS[t.tema]);
+  for (const t of Object.values(M.TROPAS)) assert.ok(t === M.TROPAS.bufon || PREGUNTAS[t.tema]);
+});
+
+test('cada ronda empareja niveles sin repetir preguntas durante el primer ciclo', () => {
+  const sacar = M.crearMazo(PREGUNTAS, azarFijo(9));
+  for (const [tema, banco] of Object.entries(PREGUNTAS)) {
+    const vistas = [];
+    for (let i = 0; i < banco.preguntas.length; i++) {
+      const [a, d] = sacar(tema, true);
+      assert.equal(a.nivel, d.nivel);
+      for (const p of [a, d]) {
+        assert.ok(!vistas.slice(-180).includes(p.texto));
+        assert.equal(p.opciones.length, 4);
+        assert.ok(p.opciones.every(o => typeof o === 'string'));
+        vistas.push(p.texto);
+      }
+    }
+    assert.equal(new Set(vistas.slice(0, 200)).size, 200);
+  }
+});
+
+test('una pregunta aislada por un historial antiguo recupera la pareja más antigua de su nivel', () => {
+  const lista = PREGUNTAS.arte.preguntas;
+  const ultima = lista.at(-1);
+  const sacar = M.crearMazo(PREGUNTAS, azarFijo(7), { arte: lista.slice(0, -1).map(p => p[0]) });
+  const [a, d] = sacar('arte', true);
+  assert.equal(a.texto, ultima[0]);
+  assert.equal(d.texto, lista.find(p => p[5] === ultima[5])[0]);
+});
+
+test('el bufón sortea tres temas distintos; el dragón mantiene cine y tiene dos vidas', () => {
+  const temas = M.temasDuelo('bufon', PREGUNTAS, azarFijo(8));
+  assert.equal(new Set(temas).size, 3);
+  assert.ok(temas.every(t => PREGUNTAS[t]));
+  assert.deepEqual(M.temasDuelo('dragon', PREGUNTAS), ['cine', 'cine', 'cine']);
+  assert.equal(M.TROPAS.dragon.vidas, 2);
+});
+
+test('solo se cierra antes de la tercera ronda si la ventaja es insalvable', () => {
+  assert.equal(M.resultado(1, 0, 0).terminado, false);
+  assert.equal(M.resultado(2, 2, 1).terminado, false);
+  assert.equal(M.resultado(2, 2, 0).gana, 'atacante');
+  assert.equal(M.resultado(2, 0, 2).gana, 'defensor');
+  assert.equal(M.resultado(3, 1, 2).gana, 'defensor');
+  assert.deepEqual(M.resultado(3, 3, 3), { terminado: true, gana: null, a: 3, d: 3 });
 });
 
 test('el mazo no repite hasta agotar el tema', () => {
@@ -43,7 +93,22 @@ test('el mazo recuerda las usadas al volver a abrir el juego', () => {
     salidas.push(sacar('cine').texto);
   }
   assert.equal(new Set(salidas.slice(0, n)).size, n);
-  salidas.forEach((t, i) => assert.ok(!salidas.slice(Math.max(0, i - Math.floor(n / 2)), i).includes(t), t));
+  salidas.forEach((t, i) => assert.ok(!salidas.slice(Math.max(0, i - Math.floor(n * 0.9)), i).includes(t), t));
+});
+
+test('cada tema reparte todas sus preguntas y las ayudas respetan la solución', () => {
+  const azar = azarFijo(10), sacar = M.crearMazo(PREGUNTAS, azar);
+  for (const [tema, banco] of Object.entries(PREGUNTAS)) {
+    const pendientes = new Map(banco.preguntas.map(([q, a]) => [q, a]));
+    for (let i = 0; i < banco.preguntas.length; i++) {
+      const p = sacar(tema);
+      assert.equal(p.correcta, pendientes.get(p.texto));
+      assert.ok(p.opciones.includes(p.correcta));
+      assert.ok(!M.respuestasQuitadas(p, 2, azar).includes(p.correcta));
+      pendientes.delete(p.texto);
+    }
+    assert.equal(pendientes.size, 0);
+  }
 });
 
 test('el mazo aguanta una memoria estropeada', () => {
