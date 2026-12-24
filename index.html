@@ -413,12 +413,21 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
     return l;
   }
 
-  // Reparte preguntas sin repetir hasta agotar las de cada tema.
-  function crearMazo(banco, azar = Math.random) {
-    const montones = {};
+  // Reparte preguntas sin repetir hasta agotar las de cada tema. Después vuelven a salir, empezando por la mitad más antigua.
+  // vistas: textos ya usados por tema, del más antiguo al más reciente. guardar(vistas) se llama tras cada pregunta.
+  function crearMazo(banco, azar = Math.random, vistas = {}, guardar = () => {}) {
     return function sacar(tema) {
-      if (!montones[tema] || !montones[tema].length) montones[tema] = barajar(banco[tema].preguntas, azar);
-      const [texto, correcta, ...malas] = montones[tema].pop();
+      const todas = banco[tema].preguntas;
+      const existe = new Set(todas.map(p => p[0]));
+      let usadas = (Array.isArray(vistas[tema]) ? vistas[tema] : []).filter(t => existe.has(t));
+      let libres = todas.filter(p => !usadas.includes(p[0]));
+      if (!libres.length) {
+        usadas = usadas.slice(Math.ceil(usadas.length / 2));
+        libres = todas.filter(p => !usadas.includes(p[0]));
+      }
+      const [texto, correcta, ...malas] = libres[Math.floor(azar() * libres.length)];
+      vistas[tema] = [...usadas, texto];
+      guardar(vistas);
       return { texto, correcta, opciones: barajar([correcta, ...malas], azar) };
     };
   }
@@ -487,7 +496,47 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿En qué deporte se barre el hielo con un cepillo?", "Curling", "Hockey", "Patinaje", "Bobsleigh"],
         ["¿En qué deporte fue campeona olímpica Carolina Marín?", "Bádminton", "Tenis de mesa", "Natación", "Judo"],
         ["¿Cuántos sets debe ganar un hombre para llevarse un partido individual de Grand Slam?", "3", "2", "4", "5"],
-        ["¿Cómo se llama en tenis el empate a 40?", "Iguales", "Ventaja", "Tie-break", "Bola de partido"]
+        ["¿Cómo se llama en tenis el empate a 40?", "Iguales", "Ventaja", "Tie-break", "Bola de partido"],
+        ["¿Qué ciudad acogió los Juegos Olímpicos de verano de 2012?", "Londres", "Pekín", "París", "Atenas"],
+        ["¿Qué ciudad acogió los Juegos Olímpicos de verano del año 2000?", "Sídney", "Atlanta", "Melbourne", "Seúl"],
+        ["¿Qué selección ganó el Mundial de fútbol masculino de 2010?", "España", "Países Bajos", "Alemania", "Italia"],
+        ["¿Qué selección ganó el Mundial de fútbol masculino de 2014?", "Alemania", "Argentina", "Brasil", "España"],
+        ["¿En qué país se jugó el Mundial de fútbol masculino de 2018?", "Rusia", "Catar", "Sudáfrica", "Francia"],
+        ["¿Cuántos jugadores de un equipo de hockey sobre hielo suele haber en pista, contando al portero?", "6", "5", "7", "11"],
+        ["¿Cuántos hoyos tiene un recorrido completo de golf?", "18", "9", "12", "21"],
+        ["¿Cuántas pruebas tiene el decatlón?", "10", "7", "5", "12"],
+        ["¿Qué tres deportes forman un triatlón?", "Natación, ciclismo y carrera", "Remo, ciclismo y carrera", "Natación, esgrima y carrera", "Natación, ciclismo y tiro"],
+        ["¿Qué dos deportes combina el biatlón de invierno?", "Esquí de fondo y tiro", "Patinaje y tiro", "Esquí alpino y trineo", "Saltos de esquí y patinaje"],
+        ["¿De qué color es el maillot del líder del Tour de Francia?", "Amarillo", "Rosa", "Rojo", "Verde"],
+        ["¿De qué color es hoy el maillot del líder de la Vuelta a España?", "Rojo", "Amarillo", "Rosa", "Verde"],
+        ["¿En qué deporte fue campeón del mundo Garri Kaspárov?", "Ajedrez", "Esgrima", "Halterofilia", "Lucha"],
+        ["¿En qué ciudad se juega el Abierto de Australia de tenis?", "Melbourne", "Sídney", "Brisbane", "Perth"],
+        ["¿En qué ciudad se juega el Abierto de Estados Unidos de tenis?", "Nueva York", "Miami", "Los Ángeles", "Chicago"],
+        ["¿En qué país está el circuito de Monza?", "Italia", "España", "Francia", "Bélgica"],
+        ["¿En qué país está el circuito de Silverstone?", "Reino Unido", "Alemania", "Australia", "Países Bajos"],
+        ["¿En qué país nació el judo?", "Japón", "China", "Corea", "Tailandia"],
+        ["¿En qué deporte se golpea un volante de plumas?", "Bádminton", "Squash", "Tenis de mesa", "Pádel"],
+        ["¿Cuál de estas es un arma de la esgrima olímpica?", "Florete", "Katana", "Daga", "Alabarda"],
+        ["¿En qué país se jugó el Mundial de fútbol de 1986, el que ganó Maradona?", "México", "Argentina", "España", "Italia"],
+        ["¿Con qué selección ganó Pelé tres Mundiales de fútbol?", "Brasil", "Argentina", "Uruguay", "Portugal"],
+        ["¿Con qué equipo ganó Michael Jordan sus seis anillos de la NBA?", "Chicago Bulls", "Washington Wizards", "Boston Celtics", "Los Angeles Lakers"],
+        ["¿Cuántas veces ganó Rafa Nadal el torneo individual de Roland Garros?", "14", "10", "12", "16"],
+        ["¿Qué piloto español ganó dos Mundiales de rally?", "Carlos Sainz", "Dani Sordo", "Fernando Alonso", "Marc Márquez"],
+        ["¿Qué nadadora española ganó el oro en 200 metros mariposa en Río 2016?", "Mireia Belmonte", "Gemma Mengual", "Ona Carbonell", "Nina Zhivanevskaya"],
+        ["¿Qué piloto alemán ganó siete Mundiales de Fórmula 1?", "Michael Schumacher", "Sebastian Vettel", "Nico Rosberg", "Nick Heidfeld"],
+        ["¿Cuánto mide de largo una piscina olímpica?", "50 metros", "25 metros", "75 metros", "100 metros"],
+        ["¿A qué distancia de la portería está el punto de penalti en el fútbol?", "11 metros", "9 metros", "13 metros", "16 metros"],
+        ["¿Cuánto dura un asalto en el boxeo profesional masculino?", "3 minutos", "2 minutos", "4 minutos", "5 minutos"],
+        ["¿En qué deporte se disputa la Copa Stanley?", "Hockey sobre hielo", "Béisbol", "Baloncesto", "Golf"],
+        ["¿En qué deporte se disputa la Super Bowl?", "Fútbol americano", "Béisbol", "Baloncesto", "Bolos"],
+        ["¿Cuántos puntos vale un «touchdown», sin contar el punto extra?", "6", "3", "5", "8"],
+        ["¿En qué deporte se juega el Torneo de las Seis Naciones?", "Rugby", "Fútbol", "Críquet", "Balonmano"],
+        ["¿Qué saltador popularizó el salto de altura de espaldas?", "Dick Fosbury", "Bob Beamon", "Carl Lewis", "Serguéi Bubka"],
+        ["¿Qué atleta ganó cuatro oros en los Juegos de Berlín 1936?", "Jesse Owens", "Carl Lewis", "Paavo Nurmi", "Jim Thorpe"],
+        ["¿En qué prueba fue campeona olímpica Ruth Beitia?", "Salto de altura", "Salto de longitud", "Triple salto", "Salto con pértiga"],
+        ["¿En qué ciudad juega como local el Boca Juniors?", "Buenos Aires", "Montevideo", "Rosario", "Santiago de Chile"],
+        ["¿En qué ciudad está el estadio de San Siro?", "Milán", "Roma", "Turín", "Nápoles"],
+        ["¿En qué deporte destaca la estadounidense Simone Biles?", "Gimnasia artística", "Natación", "Atletismo", "Tenis"]
       ]
     },
 
@@ -532,7 +581,47 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿Cuál de estos países sudamericanos no tiene costa al mar?", "Paraguay", "Uruguay", "Ecuador", "Venezuela"],
         ["¿A qué país pertenece el cabo de Hornos?", "Chile", "Argentina", "Sudáfrica", "Australia"],
         ["¿En qué estado de Estados Unidos está el Gran Cañón del Colorado?", "Arizona", "Colorado", "Nevada", "Texas"],
-        ["¿En qué país está el Salto Ángel, la catarata más alta del mundo?", "Venezuela", "Brasil", "Guyana", "Colombia"]
+        ["¿En qué país está el Salto Ángel, la catarata más alta del mundo?", "Venezuela", "Brasil", "Guyana", "Colombia"],
+        ["¿Cuál es la capital de Polonia?", "Varsovia", "Cracovia", "Praga", "Vilna"],
+        ["¿Cuál es la capital de Finlandia?", "Helsinki", "Tallin", "Turku", "Estocolmo"],
+        ["¿Cuál es la capital de Dinamarca?", "Copenhague", "Aarhus", "Oslo", "Malmö"],
+        ["¿Cuál es la capital de la República Checa?", "Praga", "Brno", "Bratislava", "Viena"],
+        ["¿Cuál es la capital de Bulgaria?", "Sofía", "Bucarest", "Plovdiv", "Skopie"],
+        ["¿Cuál es la capital de Serbia?", "Belgrado", "Zagreb", "Sarajevo", "Novi Sad"],
+        ["¿Cuál es la capital de Ucrania?", "Kiev", "Odesa", "Leópolis", "Minsk"],
+        ["¿Cuál es la capital de Egipto?", "El Cairo", "Alejandría", "Lúxor", "Jartum"],
+        ["¿Cuál es la capital de Kenia?", "Nairobi", "Mombasa", "Kampala", "Dodoma"],
+        ["¿Cuál es la capital de Etiopía?", "Adís Abeba", "Asmara", "Nairobi", "Yibuti"],
+        ["¿Cuál es la capital de Senegal?", "Dakar", "Bamako", "Banjul", "Abiyán"],
+        ["¿Cuál es la capital de Perú?", "Lima", "Cuzco", "Arequipa", "Quito"],
+        ["¿Cuál es la capital de Ecuador?", "Quito", "Guayaquil", "Cuenca", "Lima"],
+        ["¿Cuál es la capital de Uruguay?", "Montevideo", "Punta del Este", "Asunción", "Buenos Aires"],
+        ["¿Cuál es la capital de Pakistán?", "Islamabad", "Karachi", "Lahore", "Kabul"],
+        ["¿Cuál es la capital de Filipinas?", "Manila", "Cebú", "Yakarta", "Dávao"],
+        ["¿Cuál es la capital de Tailandia?", "Bangkok", "Chiang Mai", "Phuket", "Hanói"],
+        ["¿Cuál es la capital de Irán?", "Teherán", "Bagdad", "Isfahán", "Shiraz"],
+        ["¿Cuál es la capital de Arabia Saudí?", "Riad", "La Meca", "Yeda", "Medina"],
+        ["¿Qué río pasa por París?", "Sena", "Loira", "Ródano", "Garona"],
+        ["¿Qué río pasa por Sevilla?", "Guadalquivir", "Guadiana", "Tajo", "Segura"],
+        ["¿Qué río pasa por Roma?", "Tíber", "Po", "Arno", "Adigio"],
+        ["¿Qué río pasa por El Cairo?", "Nilo", "Éufrates", "Níger", "Congo"],
+        ["¿Cuál es el desierto cálido más grande del mundo?", "Sáhara", "Kalahari", "Gobi", "Atacama"],
+        ["¿Qué estrecho separa España de Marruecos?", "Gibraltar", "Bósforo", "Ormuz", "Mesina"],
+        ["¿Qué canal une el océano Atlántico con el Pacífico?", "Canal de Panamá", "Canal de Suez", "Canal de Corinto", "Canal de Kiel"],
+        ["¿En qué país está Machu Picchu?", "Perú", "Bolivia", "Ecuador", "México"],
+        ["¿En qué país está Chichén Itzá?", "México", "Guatemala", "Perú", "Honduras"],
+        ["¿En qué país está el Taj Mahal?", "India", "Pakistán", "Irán", "Bangladés"],
+        ["¿En qué cordillera está el Everest?", "Himalaya", "Andes", "Karakórum", "Alpes"],
+        ["¿Cuál es el país más extenso del mundo?", "Rusia", "Canadá", "China", "Estados Unidos"],
+        ["¿En qué isla está el Teide?", "Tenerife", "Gran Canaria", "La Palma", "Lanzarote"],
+        ["¿En qué isla está el volcán Etna?", "Sicilia", "Cerdeña", "Córcega", "Creta"],
+        ["¿A qué país pertenecen las islas Azores?", "Portugal", "España", "Reino Unido", "Francia"],
+        ["¿A qué país pertenecen las islas Galápagos?", "Ecuador", "Chile", "Perú", "Colombia"],
+        ["¿Qué mar baña la costa de Croacia?", "Adriático", "Egeo", "Negro", "Tirreno"],
+        ["¿Qué mar separa Suecia de Estonia?", "Báltico", "Mar del Norte", "Mar Blanco", "Mar de Barents"],
+        ["¿Cuál es la moneda de Japón?", "Yen", "Yuan", "Won", "Baht"],
+        ["¿Cuál es la moneda de Suiza?", "Franco suizo", "Euro", "Corona suiza", "Libra suiza"],
+        ["¿Qué dos países comparten la isla de La Española?", "República Dominicana y Haití", "Cuba y Haití", "Jamaica y Cuba", "República Dominicana y Puerto Rico"]
       ]
     },
 
@@ -577,7 +666,47 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿Qué animal cambia de renacuajo a adulto?", "Rana", "Lagartija", "Tortuga", "Serpiente"],
         ["¿Cuál es la unidad de la fuerza en el sistema internacional?", "Newton", "Vatio", "Julio", "Pascal"],
         ["¿Qué capa de la atmósfera contiene la mayor parte del ozono?", "Estratosfera", "Troposfera", "Mesosfera", "Termosfera"],
-        ["¿Qué porcentaje de la superficie terrestre cubre el agua, más o menos?", "71 %", "50 %", "60 %", "90 %"]
+        ["¿Qué porcentaje de la superficie terrestre cubre el agua, más o menos?", "71 %", "50 %", "60 %", "90 %"],
+        ["¿Cuál es el símbolo químico del hierro?", "Fe", "Hi", "Ir", "F"],
+        ["¿Cuál es el símbolo químico de la plata?", "Ag", "Pl", "Pt", "Au"],
+        ["¿Cuál es el símbolo químico del sodio?", "Na", "So", "S", "Sn"],
+        ["¿En qué planeta un giro completo sobre sí mismo dura más que su año?", "Venus", "Marte", "Júpiter", "Neptuno"],
+        ["¿En qué galaxia está el sistema solar?", "Vía Láctea", "Andrómeda", "Galaxia del Triángulo", "Gran Nube de Magallanes"],
+        ["¿Cuál es la luna más grande de Saturno?", "Titán", "Encélado", "Europa", "Ganímedes"],
+        ["¿Cuántos planetas tiene el sistema solar?", "8", "7", "9", "10"],
+        ["¿Cuál es el elemento más abundante del universo?", "Hidrógeno", "Oxígeno", "Helio", "Carbono"],
+        ["¿Qué gas noble se usa para que floten los globos de fiesta?", "Helio", "Neón", "Argón", "Xenón"],
+        ["¿Qué órgano filtra la sangre y produce la orina?", "Riñón", "Hígado", "Bazo", "Vejiga"],
+        ["¿Qué órgano produce la bilis?", "Hígado", "Vesícula biliar", "Páncreas", "Estómago"],
+        ["¿La falta de qué vitamina causa el escorbuto?", "Vitamina C", "Vitamina A", "Vitamina D", "Vitamina K"],
+        ["¿Qué células transmiten los impulsos nerviosos?", "Neuronas", "Plaquetas", "Linfocitos", "Osteocitos"],
+        ["¿Cuántos cromosomas tiene normalmente una célula de la piel humana?", "46", "23", "44", "48"],
+        ["¿En qué parte del cuerpo está el estribo, el hueso más pequeño?", "El oído", "La mano", "El pie", "La nariz"],
+        ["¿Qué componente de la sangre ayuda a formar coágulos?", "Plaquetas", "Glóbulos rojos", "Linfocitos", "Hemoglobina"],
+        ["¿Qué grupo sanguíneo es donante universal de glóbulos rojos?", "O negativo", "AB positivo", "A negativo", "B positivo"],
+        ["¿Quién formuló la ley de la gravitación universal?", "Isaac Newton", "Galileo Galilei", "Albert Einstein", "Johannes Kepler"],
+        ["¿Quién desarrolló la vacuna contra la viruela en 1796?", "Edward Jenner", "Louis Pasteur", "Robert Koch", "Alexander Fleming"],
+        ["¿Qué químico ruso publicó una tabla periódica en 1869?", "Dmitri Mendeléyev", "Mijaíl Lomonósov", "Iván Pávlov", "Aleksandr Borodín"],
+        ["¿Quién estudió las leyes de la herencia con guisantes?", "Gregor Mendel", "Charles Darwin", "Louis Pasteur", "Carlos Linneo"],
+        ["¿Quién publicó en 1543 que la Tierra gira alrededor del Sol?", "Nicolás Copérnico", "Ptolomeo", "Tycho Brahe", "Edwin Hubble"],
+        ["¿Cuál es el animal más grande del mundo?", "Ballena azul", "Elefante africano", "Tiburón ballena", "Cachalote"],
+        ["¿Qué mamífero pone huevos?", "Ornitorrinco", "Canguro", "Koala", "Delfín"],
+        ["¿Cuál es el animal terrestre más alto?", "Jirafa", "Elefante", "Avestruz", "Camello"],
+        ["¿Qué tipo de animal es un tritón?", "Anfibio", "Reptil", "Pez", "Mamífero"],
+        ["¿Qué estudia la ornitología?", "Las aves", "Los peces", "Los reptiles", "Los hongos"],
+        ["¿Qué estudia la micología?", "Los hongos", "Las algas", "Los insectos", "Las bacterias"],
+        ["¿Qué registra un sismógrafo?", "Terremotos", "Huracanes", "Mareas", "Rayos"],
+        ["¿Con qué unidad se mide la resistencia eléctrica?", "Ohmio", "Voltio", "Amperio", "Vatio"],
+        ["¿Con qué unidad se mide la potencia en el sistema internacional?", "Vatio", "Julio", "Newton", "Pascal"],
+        ["¿Qué partícula del átomo tiene carga negativa?", "Electrón", "Protón", "Neutrón", "Fotón"],
+        ["¿A qué temperatura está el cero absoluto?", "−273,15 °C", "−100 °C", "−459,67 °C", "0 °C"],
+        ["¿Cuál es el principal metal del acero?", "Hierro", "Aluminio", "Cobre", "Zinc"],
+        ["¿Qué pigmento da su color verde a las plantas?", "Clorofila", "Melanina", "Caroteno", "Hemoglobina"],
+        ["¿Qué astro es la causa principal de las mareas?", "La Luna", "Marte", "Júpiter", "Venus"],
+        ["¿Cómo se llama el supercontinente que reunió casi todas las tierras?", "Pangea", "Laurasia", "Gondwana", "Atlántida"],
+        ["¿Qué tipo de roca se forma al enfriarse el magma?", "Ígnea", "Sedimentaria", "Metamórfica", "Caliza"],
+        ["¿Cuál es el mineral más duro de la escala de Mohs?", "Diamante", "Cuarzo", "Topacio", "Corindón"],
+        ["¿Qué orgánulo produce la mayor parte de la energía de la célula?", "Mitocondria", "Ribosoma", "Lisosoma", "Aparato de Golgi"]
       ]
     },
 
@@ -622,7 +751,47 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿Cómo se llamaban los guerreros nobles del Japón feudal?", "Samuráis", "Ninjas", "Jenízaros", "Hoplitas"],
         ["¿Qué ruta comercial unía China con el Mediterráneo?", "Ruta de la Seda", "Vía Apia", "Camino Real", "Ruta de la Plata"],
         ["¿Qué faraón fue hallado con su tumba casi intacta en 1922?", "Tutankamón", "Ramsés II", "Keops", "Akenatón"],
-        ["¿Quién unificó gran parte de Europa occidental y fue coronado en el año 800?", "Carlomagno", "Clodoveo", "Atila", "Justiniano"]
+        ["¿Quién unificó gran parte de Europa occidental y fue coronado en el año 800?", "Carlomagno", "Clodoveo", "Atila", "Justiniano"],
+        ["¿En qué año terminó la Segunda Guerra Mundial?", "1945", "1944", "1943", "1946"],
+        ["¿En qué año declararon su independencia los Estados Unidos?", "1776", "1789", "1812", "1765"],
+        ["¿Quién encabezó la Revolución cubana?", "Fidel Castro", "Simón Bolívar", "Emiliano Zapata", "Salvador Allende"],
+        ["¿Quién lideró a los bolcheviques en la Revolución de Octubre de 1917?", "Lenin", "Nikita Jrushchov", "Mijaíl Gorbachov", "Aleksandr Kérenski"],
+        ["¿Quién fue el último zar de Rusia?", "Nicolás II", "Pedro I", "Alejandro II", "Iván IV"],
+        ["¿Qué presidente proclamó la emancipación de los esclavos en 1863?", "Abraham Lincoln", "George Washington", "Thomas Jefferson", "Ulysses S. Grant"],
+        ["¿Qué general cartaginés cruzó los Alpes con elefantes?", "Aníbal", "Escipión", "Espartaco", "Pirro"],
+        ["¿Qué gobernante romano fue asesinado en los idus de marzo?", "Julio César", "Nerón", "Calígula", "Augusto"],
+        ["¿Quién conquistó el Imperio inca?", "Francisco Pizarro", "Hernán Cortés", "Pedro de Valdivia", "Vasco Núñez de Balboa"],
+        ["¿Quién completó la primera vuelta al mundo al mando de la nao Victoria?", "Juan Sebastián Elcano", "Fernando de Magallanes", "Vasco da Gama", "Andrés de Urdaneta"],
+        ["¿En qué batalla de 1212 vencieron los reinos cristianos a los almohades?", "Las Navas de Tolosa", "Covadonga", "Lepanto", "Alarcos"],
+        ["¿En qué año empezó la conquista musulmana de la península ibérica?", "711", "476", "1031", "902"],
+        ["¿Qué rey mandó construir el monasterio de El Escorial?", "Felipe II", "Carlos I", "Felipe V", "Carlos III"],
+        ["¿Qué dictador gobernó España hasta su muerte en 1975?", "Francisco Franco", "Miguel Primo de Rivera", "Manuel Azaña", "Luis Carrero Blanco"],
+        ["¿En qué año se proclamó la Segunda República española?", "1931", "1923", "1936", "1929"],
+        ["¿En qué año entró España en la Comunidad Económica Europea?", "1986", "1978", "1982", "1992"],
+        ["¿En qué año perdió España Cuba, Puerto Rico y Filipinas?", "1898", "1868", "1914", "1874"],
+        ["¿De qué año es la Constitución apodada «la Pepa»?", "1812", "1837", "1869", "1876"],
+        ["¿A qué militar y político venezolano se llama «el Libertador»?", "Simón Bolívar", "José de San Martín", "Antonio José de Sucre", "Bernardo O'Higgins"],
+        ["¿Sobre qué ciudad cayó la primera bomba atómica usada en una guerra?", "Hiroshima", "Nagasaki", "Tokio", "Kioto"],
+        ["¿En qué región francesa desembarcaron los Aliados el 6 de junio de 1944?", "Normandía", "Bretaña", "Provenza", "Alsacia"],
+        ["¿Quién era el primer ministro británico durante la batalla de Inglaterra?", "Winston Churchill", "Neville Chamberlain", "Clement Attlee", "Anthony Eden"],
+        ["¿Quién fue la primera mujer en dirigir el Gobierno británico?", "Margaret Thatcher", "Theresa May", "Isabel II", "Liz Truss"],
+        ["¿Quién fue la primera mujer en viajar al espacio?", "Valentina Tereshkova", "Sally Ride", "Svetlana Savítskaya", "Christa McAuliffe"],
+        ["¿Qué civilización construyó Chichén Itzá?", "Maya", "Inca", "Azteca", "Olmeca"],
+        ["¿Qué pueblo tenía su capital en Tenochtitlan?", "Azteca", "Maya", "Inca", "Tolteca"],
+        ["¿Para qué faraón se construyó la Gran Pirámide de Guiza?", "Keops", "Ramsés II", "Kefrén", "Tutankamón"],
+        ["¿De qué ciudad griega era rey Leónidas, el de las Termópilas?", "Esparta", "Atenas", "Tebas", "Corinto"],
+        ["¿Quién llegó a la India por mar bordeando África en 1498?", "Vasco da Gama", "Cristóbal Colón", "Américo Vespucio", "Fernando de Magallanes"],
+        ["¿Qué viajero veneciano contó su estancia en la corte de Kublai Kan?", "Marco Polo", "Américo Vespucio", "Giovanni Caboto", "Matteo Ricci"],
+        ["¿Quién fundó el Imperio mongol?", "Gengis Kan", "Kublai Kan", "Tamerlán", "Atila"],
+        ["¿Qué reina de Francia fue guillotinada en 1793?", "María Antonieta", "Catalina de Médici", "Ana de Austria", "Josefina de Beauharnais"],
+        ["¿Qué guerra empezó en 1950 entre el norte y el sur de un mismo país asiático?", "Guerra de Corea", "Guerra de Vietnam", "Guerra del Golfo", "Guerra del Opio"],
+        ["¿En qué año se disolvió la Unión Soviética?", "1991", "1989", "1985", "1995"],
+        ["¿En qué central nuclear hubo un grave accidente en 1986?", "Chernóbil", "Fukushima", "Three Mile Island", "Zaporiyia"],
+        ["¿Qué piedra ayudó a descifrar los jeroglíficos egipcios?", "Piedra de Rosetta", "Piedra del Sol", "Piedra Negra", "Estela de Hammurabi"],
+        ["¿Quién publicó las 95 tesis en 1517?", "Martín Lutero", "Juan Calvino", "Erasmo de Róterdam", "Tomás Moro"],
+        ["¿En qué ciudad fue asesinado el archiduque Francisco Fernando en 1914?", "Sarajevo", "Viena", "Belgrado", "Budapest"],
+        ["¿Cómo se llamaba la plaza pública de las ciudades griegas?", "Ágora", "Foro", "Acrópolis", "Partenón"],
+        ["¿Qué presidente del Gobierno español dimitió en 1981?", "Adolfo Suárez", "Felipe González", "Carlos Arias Navarro", "Leopoldo Calvo-Sotelo"]
       ]
     },
 
@@ -667,7 +836,47 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿Quién dirigió «Los otros», protagonizada por Nicole Kidman?", "Alejandro Amenábar", "J. A. Bayona", "Álex de la Iglesia", "Isabel Coixet"],
         ["¿Cuántas teclas tiene un piano estándar?", "88", "76", "92", "100"],
         ["¿Qué banda grabó «Stairway to Heaven»?", "Led Zeppelin", "Deep Purple", "Black Sabbath", "The Who"],
-        ["¿Qué director japonés rodó «Los siete samuráis»?", "Akira Kurosawa", "Yasujiro Ozu", "Kenji Mizoguchi", "Takeshi Kitano"]
+        ["¿Qué director japonés rodó «Los siete samuráis»?", "Akira Kurosawa", "Yasujiro Ozu", "Kenji Mizoguchi", "Takeshi Kitano"],
+        ["¿Quién dirigió «Ciudadano Kane»?", "Orson Welles", "John Ford", "Howard Hawks", "Frank Capra"],
+        ["¿Quién dirigió «El séptimo sello»?", "Ingmar Bergman", "Carl Theodor Dreyer", "Andréi Tarkovski", "Lars von Trier"],
+        ["¿Quién dirigió «La dolce vita»?", "Federico Fellini", "Michelangelo Antonioni", "Luchino Visconti", "Vittorio De Sica"],
+        ["¿Quién dirigió «Taxi Driver»?", "Martin Scorsese", "Brian De Palma", "Sidney Lumet", "Francis Ford Coppola"],
+        ["¿Quién dirigió «Apocalypse Now»?", "Francis Ford Coppola", "Oliver Stone", "Martin Scorsese", "Michael Cimino"],
+        ["¿Quién dirigió «Thelma y Louise»?", "Ridley Scott", "Tony Scott", "Jonathan Demme", "Robert Zemeckis"],
+        ["¿Quién dirigió «Viridiana»?", "Luis Buñuel", "Juan Antonio Bardem", "Carlos Saura", "Luis García Berlanga"],
+        ["¿Quién dirigió «El espíritu de la colmena»?", "Víctor Erice", "Carlos Saura", "Mario Camus", "José Luis Cuerda"],
+        ["¿Quién dirigió «Los cuatrocientos golpes»?", "François Truffaut", "Jean-Luc Godard", "Éric Rohmer", "Alain Resnais"],
+        ["¿Quién dirigió «Ladrón de bicicletas»?", "Vittorio De Sica", "Roberto Rossellini", "Federico Fellini", "Pier Paolo Pasolini"],
+        ["¿Quién dirigió y protagonizó «Tiempos modernos»?", "Charles Chaplin", "Buster Keaton", "Harold Lloyd", "Stan Laurel"],
+        ["¿Quién dirigió «Con faldas y a lo loco»?", "Billy Wilder", "Ernst Lubitsch", "Blake Edwards", "George Cukor"],
+        ["¿Quién dirigió «Mujeres al borde de un ataque de nervios»?", "Pedro Almodóvar", "Fernando Trueba", "Fernando Colomo", "Bigas Luna"],
+        ["¿Qué actor español ganó el Óscar por «No es país para viejos»?", "Javier Bardem", "Antonio Banderas", "Luis Tosar", "Jordi Mollà"],
+        ["¿Qué actriz española ganó el Óscar por «Vicky Cristina Barcelona»?", "Penélope Cruz", "Maribel Verdú", "Carmen Maura", "Paz Vega"],
+        ["¿Quién dirigió «Campeones», Goya a la mejor película de 2018?", "Javier Fesser", "Santiago Segura", "Alberto Rodríguez", "Daniel Sánchez Arévalo"],
+        ["¿Qué actriz interpretó a Escarlata O'Hara en «Lo que el viento se llevó»?", "Vivien Leigh", "Olivia de Havilland", "Bette Davis", "Katharine Hepburn"],
+        ["¿Qué actor interpretó a Hannibal Lecter en «El silencio de los corderos»?", "Anthony Hopkins", "Jack Nicholson", "Gary Oldman", "Jeremy Irons"],
+        ["¿Quién dirigió «Seven», con Brad Pitt y Morgan Freeman?", "David Fincher", "Christopher Nolan", "Michael Mann", "Bryan Singer"],
+        ["¿Qué actriz protagonizó «La tentación vive arriba»?", "Marilyn Monroe", "Rita Hayworth", "Kim Novak", "Doris Day"],
+        ["¿Quién compuso la música de «Memorias de África»?", "John Barry", "Hans Zimmer", "Maurice Jarre", "Vangelis"],
+        ["¿Quién fue la primera mujer en ganar el Óscar a la mejor dirección?", "Kathryn Bigelow", "Jane Campion", "Sofia Coppola", "Greta Gerwig"],
+        ["¿Quién compuso la ópera «El barbero de Sevilla» estrenada en 1816?", "Gioachino Rossini", "Giuseppe Verdi", "Gaetano Donizetti", "Vincenzo Bellini"],
+        ["¿Quién compuso la ópera «La traviata»?", "Giuseppe Verdi", "Giacomo Puccini", "Gaetano Donizetti", "Pietro Mascagni"],
+        ["¿Quién compuso «El anillo del nibelungo»?", "Richard Wagner", "Richard Strauss", "Johannes Brahms", "Franz Liszt"],
+        ["¿Quién compuso el oratorio «El Mesías», con su famoso «Aleluya»?", "Georg Friedrich Händel", "Johann Sebastian Bach", "Joseph Haydn", "Georg Philipp Telemann"],
+        ["¿Qué compositor polaco es famoso por sus nocturnos para piano?", "Frédéric Chopin", "Franz Liszt", "Robert Schumann", "Béla Bartók"],
+        ["¿Quién compuso «La consagración de la primavera»?", "Ígor Stravinski", "Serguéi Prokófiev", "Dmitri Shostakóvich", "Serguéi Rajmáninov"],
+        ["¿Quién compuso «El amor brujo»?", "Manuel de Falla", "Isaac Albéniz", "Enrique Granados", "Joaquín Turina"],
+        ["¿Quién compuso la suite para piano «Iberia»?", "Isaac Albéniz", "Manuel de Falla", "Enrique Granados", "Francisco Tárrega"],
+        ["¿Quién compuso los «Conciertos de Brandeburgo»?", "Johann Sebastian Bach", "Georg Friedrich Händel", "Antonio Vivaldi", "Arcangelo Corelli"],
+        ["¿Quién compuso la «Suite bergamasque», que incluye «Claro de luna»?", "Claude Debussy", "Maurice Ravel", "Erik Satie", "Gabriel Fauré"],
+        ["¿Quién compuso «Cuadros de una exposición»?", "Modest Músorgski", "Nikolái Rimski-Kórsakov", "Aleksandr Borodín", "Mijaíl Glinka"],
+        ["¿Quién compuso la «Sinfonía del Nuevo Mundo»?", "Antonín Dvořák", "Bedřich Smetana", "Gustav Mahler", "Jean Sibelius"],
+        ["¿Quién compuso la música de «Peer Gynt»?", "Edvard Grieg", "Jean Sibelius", "Carl Nielsen", "Franz Schubert"],
+        ["¿Qué artista publicó el álbum «Purple Rain»?", "Prince", "Michael Jackson", "Stevie Wonder", "George Michael"],
+        ["¿Quién cantaba «Space Oddity»?", "David Bowie", "Elton John", "Lou Reed", "Bryan Ferry"],
+        ["¿Qué banda publicó «London Calling»?", "The Clash", "Sex Pistols", "The Jam", "Ramones"],
+        ["¿Quién compuso y cantó «Mediterráneo»?", "Joan Manuel Serrat", "Lluís Llach", "Víctor Manuel", "Joaquín Sabina"],
+        ["¿Qué guitarrista grabó «Entre dos aguas»?", "Paco de Lucía", "Tomatito", "Vicente Amigo", "Manolo Sanlúcar"]
       ]
     },
 
@@ -712,7 +921,47 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
         ["¿Quién escribió «Los miserables»?", "Victor Hugo", "Honoré de Balzac", "Émile Zola", "Gustave Flaubert"],
         ["¿Quién pintó «La ronda de noche»?", "Rembrandt", "Johannes Vermeer", "Rubens", "Van Dyck"],
         ["¿Quién escribió «Fortunata y Jacinta»?", "Benito Pérez Galdós", "Leopoldo Alas «Clarín»", "Vicente Blasco Ibáñez", "José María de Pereda"],
-        ["¿Quién pintó «Impresión, sol naciente»?", "Claude Monet", "Édouard Manet", "Edgar Degas", "Pierre-Auguste Renoir"]
+        ["¿Quién pintó «Impresión, sol naciente»?", "Claude Monet", "Édouard Manet", "Edgar Degas", "Pierre-Auguste Renoir"],
+        ["¿En qué museo está el «Guernica»?", "Museo Reina Sofía", "Museo del Prado", "Museo Thyssen-Bornemisza", "MoMA"],
+        ["¿En qué museo está «La Gioconda»?", "Louvre", "Museo de Orsay", "Galería Uffizi", "Museos Vaticanos"],
+        ["¿Quién pintó «La última cena» de Santa Maria delle Grazie, en Milán?", "Leonardo da Vinci", "Tintoretto", "Rafael", "Andrea Mantegna"],
+        ["¿Quién pintó «La escuela de Atenas»?", "Rafael", "Leonardo da Vinci", "Tiziano", "Caravaggio"],
+        ["¿Quién pintó «La balsa de la Medusa»?", "Théodore Géricault", "Eugène Delacroix", "Jacques-Louis David", "Gustave Courbet"],
+        ["¿Quién pintó «La Libertad guiando al pueblo»?", "Eugène Delacroix", "Théodore Géricault", "Jacques-Louis David", "Camille Corot"],
+        ["¿Quién pintó «Las señoritas de Avignon»?", "Pablo Picasso", "Georges Braque", "Henri Matisse", "Juan Gris"],
+        ["¿Quién pintó «Nighthawks», con un bar visto de noche?", "Edward Hopper", "Grant Wood", "Andrew Wyeth", "Jackson Pollock"],
+        ["¿Quién pintó «American Gothic»?", "Grant Wood", "Edward Hopper", "Andrew Wyeth", "Norman Rockwell"],
+        ["¿Quién pintó «Las tres Gracias» que se conserva en el Prado?", "Rubens", "Rembrandt", "Tiziano", "Botticelli"],
+        ["¿Quién pintó «El matrimonio Arnolfini»?", "Jan van Eyck", "Hans Holbein el Joven", "Rogier van der Weyden", "Alberto Durero"],
+        ["¿Quién pintó «El caminante sobre el mar de nubes»?", "Caspar David Friedrich", "William Turner", "John Constable", "Arnold Böcklin"],
+        ["¿Quién hizo la estampa «La gran ola de Kanagawa»?", "Katsushika Hokusai", "Utagawa Hiroshige", "Kitagawa Utamaro", "Tōshūsai Sharaku"],
+        ["¿Quién pintó «El hijo del hombre», con una manzana ante la cara?", "René Magritte", "Salvador Dalí", "Max Ernst", "Giorgio de Chirico"],
+        ["¿Quién hizo las «Latas de sopa Campbell»?", "Andy Warhol", "Roy Lichtenstein", "Jasper Johns", "Keith Haring"],
+        ["¿Qué arquitecto dirigió la Sagrada Familia desde 1883 hasta su muerte?", "Antoni Gaudí", "Lluís Domènech i Montaner", "Josep Puig i Cadafalch", "Rafael Moneo"],
+        ["¿Qué arquitecto diseñó la Casa de la Cascada?", "Frank Lloyd Wright", "Le Corbusier", "Ludwig Mies van der Rohe", "Alvar Aalto"],
+        ["¿Quién diseñó la cúpula de la catedral de Florencia?", "Filippo Brunelleschi", "Miguel Ángel", "Donato Bramante", "Leon Battista Alberti"],
+        ["¿Quién esculpió el «Éxtasis de santa Teresa»?", "Gian Lorenzo Bernini", "Donatello", "Antonio Canova", "Benvenuto Cellini"],
+        ["¿Quién creó «El peine del viento», en San Sebastián?", "Eduardo Chillida", "Jorge Oteiza", "Julio González", "Agustín Ibarrola"],
+        ["¿Quién pintó «Paseo a orillas del mar»?", "Joaquín Sorolla", "Ignacio Zuloaga", "Santiago Rusiñol", "Ramón Casas"],
+        ["¿Quién escribió las «Rimas y leyendas»?", "Gustavo Adolfo Bécquer", "José de Espronceda", "Rosalía de Castro", "Mariano José de Larra"],
+        ["¿Quién escribió «Don Juan Tenorio»?", "José Zorrilla", "Tirso de Molina", "José de Espronceda", "Duque de Rivas"],
+        ["¿Quién escribió «El sí de las niñas»?", "Leandro Fernández de Moratín", "Gaspar Melchor de Jovellanos", "Ramón de la Cruz", "José Cadalso"],
+        ["¿Quién escribió «La colmena»?", "Camilo José Cela", "Miguel Delibes", "Rafael Sánchez Ferlosio", "Gonzalo Torrente Ballester"],
+        ["¿Quién escribió «Los santos inocentes»?", "Miguel Delibes", "Camilo José Cela", "Juan Marsé", "Ignacio Aldecoa"],
+        ["¿A quién se atribuye «La Celestina»?", "Fernando de Rojas", "Jorge Manrique", "Garcilaso de la Vega", "Juan Ruiz, arcipreste de Hita"],
+        ["¿Quién escribió «Fuenteovejuna»?", "Lope de Vega", "Pedro Calderón de la Barca", "Tirso de Molina", "Miguel de Cervantes"],
+        ["¿Quién escribió «El Buscón»?", "Francisco de Quevedo", "Mateo Alemán", "Luis de Góngora", "Baltasar Gracián"],
+        ["¿Quién escribió «Platero y yo»?", "Juan Ramón Jiménez", "Antonio Machado", "Rafael Alberti", "Azorín"],
+        ["¿Quién escribió «Ficciones»?", "Jorge Luis Borges", "Adolfo Bioy Casares", "Julio Cortázar", "Ernesto Sabato"],
+        ["¿Quién escribió «La casa de los espíritus»?", "Isabel Allende", "Laura Esquivel", "Gabriela Mistral", "Elena Poniatowska"],
+        ["¿Quién escribió «La ciudad y los perros»?", "Mario Vargas Llosa", "Carlos Fuentes", "Alfredo Bryce Echenique", "Roberto Bolaño"],
+        ["¿Quién escribió «Veinte poemas de amor y una canción desesperada»?", "Pablo Neruda", "César Vallejo", "Octavio Paz", "Mario Benedetti"],
+        ["¿Quién escribió «Madame Bovary»?", "Gustave Flaubert", "Émile Zola", "Stendhal", "Guy de Maupassant"],
+        ["¿Quién escribió «En busca del tiempo perdido»?", "Marcel Proust", "André Gide", "Albert Camus", "Paul Valéry"],
+        ["¿Quién escribió «Guerra y paz»?", "León Tolstói", "Antón Chéjov", "Iván Turguénev", "Fiódor Dostoievski"],
+        ["¿Quién escribió «Ulises», la novela que transcurre en Dublín?", "James Joyce", "Samuel Beckett", "Oscar Wilde", "W. B. Yeats"],
+        ["¿Quién escribió «La señora Dalloway»?", "Virginia Woolf", "Emily Brontë", "Katherine Mansfield", "Agatha Christie"],
+        ["¿Qué autor alemán escribió «Fausto» en dos partes?", "Johann Wolfgang von Goethe", "Friedrich Schiller", "Thomas Mann", "Heinrich Heine"]
       ]
     }
   };
@@ -1344,7 +1593,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const aviso = document.getElementById('aviso');
 
   const ajustes = { nombres: ['Jugador 1', 'Jugador 2'], puntos: 10, segundos: 20 };
-  let sacarPregunta = M.crearMazo(TEMAS);
+  // Las preguntas usadas se recuerdan en este navegador, para que no se repitan de una partida a otra.
+  const CLAVE_VISTAS = 'chessquest-preguntas-vistas';
+  let vistas = {};
+  try { vistas = Object(JSON.parse(localStorage.getItem(CLAVE_VISTAS))); } catch { /* sin memoria: solo se recuerdan mientras la página sigue abierta */ }
+  const sacarPregunta = M.crearMazo(TEMAS, Math.random, vistas, v => {
+    try { localStorage.setItem(CLAVE_VISTAS, JSON.stringify(v)); } catch { /* almacenamiento lleno o bloqueado */ }
+  });
   let reclutamiento, batalla;
   let seleccion = null;   // { pieza, alcance, objetivo }
   let ocupado = false;    // mientras hay animación o duelo no se puede jugar
