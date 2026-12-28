@@ -154,6 +154,9 @@
     return { terminado, gana, a, d };
   }
 
+  // Tras un empate decide una última pregunta para el atacante.
+  const desempate = acierta => acierta ? 'atacante' : 'defensor';
+
   // Solo se aplica el mejor descarte. Muralla es un intento extra y sí se acumula.
   function ayudas(b, pieza, defiende) {
     const aliadoAlLado = tipo => b.piezas.some(p => p !== pieza && p.jugador === pieza.jugador && p.tipo === tipo && contiguas(p, pieza));
@@ -183,6 +186,54 @@
     const retrocede = dentro(b, x, y) && !piezaEn(b, x, y);
     if (retrocede) mover(herida, x, y);
     return { herida, dano, muere: false, retrocede };
+  }
+
+  // ---------- Estadísticas ----------
+  // respuestas: por jugador, { tema: [aciertos, total] }. piezas: por id, las que han ganado algún duelo.
+  const crearEstadisticas = () => ({ respuestas: [{}, {}], piezas: {} });
+
+  function anotarRespuesta(e, jugador, tema, acierta) {
+    const r = e.respuestas[jugador][tema] ||= [0, 0];
+    r[0] += Number(acierta);
+    r[1]++;
+  }
+
+  function anotarDuelo(e, vencedor, dano) {
+    const p = e.piezas[vencedor.id] ||= { tipo: vencedor.tipo, jugador: vencedor.jugador, duelos: 0, dano: 0 };
+    p.duelos++;
+    p.dano += dano;
+  }
+
+  // La que más vidas ha quitado; si empatan, la que más duelos ha ganado.
+  const piezaDestacada = e => Object.values(e.piezas).sort((a, b) => b.dano - a.dano || b.duelos - a.duelos)[0] || null;
+
+  // ---------- Partida guardada ----------
+  const esJugador = j => j === 0 || j === 1;
+  const esTropa = t => typeof t === 'string' && Object.hasOwn(TROPAS, t);
+  const esCuenta = n => Number.isInteger(n) && n >= 0;
+
+  function reclutamientoValido(r) {
+    return !!r && esJugador(r.turno) && esJugador(r.primero) &&
+      [r.puntos, r.ejercitos, r.plantado].every(l => Array.isArray(l) && l.length === 2) &&
+      r.puntos.every(esCuenta) &&
+      r.ejercitos.every(e => Array.isArray(e) && e.length <= MAX_PIEZAS && e.every(esTropa) && e.filter(t => t === 'rey').length === 1) &&
+      !reclutamientoTerminado(r);
+  }
+
+  function batallaValida(b) {
+    if (!b || ![5, 6, 8].includes(b.lado) || !esJugador(b.turno) || b.ganador !== null || !Array.isArray(b.piezas)) return false;
+    return b.piezas.every(p => p && esTropa(p.tipo) && esJugador(p.jugador) && esCuenta(p.id) &&
+        Number.isInteger(p.x) && Number.isInteger(p.y) && dentro(b, p.x, p.y) &&
+        Number.isInteger(p.vidas) && p.vidas > 0 && p.vidas <= TROPAS[p.tipo].vidas) &&
+      new Set(b.piezas.map(p => p.id)).size === b.piezas.length &&
+      new Set(b.piezas.map(p => p.x + ',' + p.y)).size === b.piezas.length &&
+      [0, 1].every(j => b.piezas.filter(p => p.jugador === j && p.tipo === 'rey').length === 1);
+  }
+
+  function estadisticasValidas(e) {
+    return !!e && Array.isArray(e.respuestas) && e.respuestas.length === 2 &&
+      e.respuestas.every(r => r && Object.values(r).every(c => Array.isArray(c) && c.length === 2 && c.every(esCuenta))) &&
+      !!e.piezas && Object.values(e.piezas).every(p => p && esTropa(p.tipo) && esJugador(p.jugador) && esCuenta(p.duelos) && esCuenta(p.dano));
   }
 
   // ---------- Preguntas ----------
@@ -239,9 +290,11 @@
   }
 
   const Motor = {
-    TROPAS, RECLUTABLES, MAX_PIEZAS, RONDAS, temasDuelo, resultado,
+    TROPAS, RECLUTABLES, MAX_PIEZAS, RONDAS, temasDuelo, resultado, desempate,
     crearReclutamiento, puedeReclutar, reclutar, plantarse, reclutamientoTerminado,
     tamanoTablero, crearBatalla, piezaEn, alcance, puedeMover, mover, pasarTurno,
+    crearEstadisticas, anotarRespuesta, anotarDuelo, piezaDestacada,
+    reclutamientoValido, batallaValida, estadisticasValidas,
     ayudas, resolverDuelo, crearMazo, respuestasQuitadas
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motor;
