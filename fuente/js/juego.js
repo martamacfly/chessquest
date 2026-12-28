@@ -50,7 +50,7 @@
     const pasos = apple ? ['Abre esta página en Safari.', 'Pulsa el botón Compartir, el cuadrado con una flecha hacia arriba.', 'Elige «Añadir a pantalla de inicio».']
       : /Android/.test(n) ? ['Abre esta página en Chrome.', 'Pulsa el menú ⋮, arriba a la derecha.', 'Elige «Instalar aplicación» o «Añadir a pantalla de inicio».']
       : ['Abre esta página en Chrome o Edge.', 'Pulsa el icono de instalar, a la derecha de la barra de direcciones.', 'Si no aparece, busca la opción de instalar en el menú del navegador.'];
-    await preguntarCapa(`<h2 id="titulo-ventana">Instalar ChessQuest</h2>
+    await preguntarCapa(`<h2 id="titulo-ventana">Instalar Saber o Caer</h2>
       <ol class="pasos">${pasos.map(t => `<li>${t}</li>`).join('')}</ol>
       <p>Si ya lo tienes instalado, búscalo entre tus aplicaciones.</p>
       <div class="acciones"><button class="principal" data-valor="ok">Entendido</button></div>`);
@@ -89,7 +89,7 @@
     app.innerHTML = `
       <header class="portada">
         <div class="desfile" aria-hidden="true">${['enano', 'mago', 'rey'].map(t => ficha(t, 0)).join('')}${['dragon', 'elfo', 'golem'].map(t => ficha(t, 1)).join('')}</div>
-        <h1>ChessQuest</h1>
+        <h1>Saber o Caer</h1>
         <p>Recluta un ejército, avanza por el tablero y gana cada duelo respondiendo preguntas. Vence quien derrote al rey rival.</p>
       </header>
       <form id="ajustes" class="panel">
