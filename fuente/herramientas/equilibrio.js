@@ -37,7 +37,7 @@ function partida(a, b, inicio, sabe) {
         y += Number(acierta(rival, true));
         const r = M.resultado(i, x, y);
         if (r.terminado) {
-          M.resolverDuelo(mesa, p, rival, r.gana);
+          M.resolverDuelo(mesa, p, rival, r.gana || M.desempate(acierta(p, false)));
           break;
         }
       }

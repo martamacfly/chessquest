@@ -20,7 +20,8 @@
   const sacarPregunta = M.crearMazo(TEMAS, Math.random, vistas, v => {
     try { localStorage.setItem(CLAVE_VISTAS, JSON.stringify(v)); } catch { /* almacenamiento lleno o bloqueado */ }
   });
-  let reclutamiento, batalla;
+  let reclutamiento, batalla, estadisticas;
+  let victorias = [0, 0]; // partidas ganadas en esta serie de revanchas
   let seleccion = null;   // { pieza, alcance, objetivo }
   let ocupado = false;    // mientras hay animación o duelo no se puede jugar
   let cronica = [];
@@ -35,6 +36,49 @@
   const sinAnimacion = matchMedia('(prefers-reduced-motion: reduce)');
   const ficha = (tipo, jugador) => `<span class="ficha bando-${jugador}">${dibujo(tipo)}</span>`;
   const corazones = (vidas, total) => `<span class="vidas" aria-hidden="true">${'<i></i>'.repeat(vidas)}${'<i class="perdida"></i>'.repeat(total - vidas)}</span>`;
+
+  // ---------- Memoria ----------
+  const CLAVE_AJUSTES = 'chessquest-ajustes', CLAVE_PARTIDA = 'chessquest-partida';
+  const OPCIONES = {
+    puntos: [[10, '10'], [15, '15'], [20, '20']],
+    segundos: [[15, '15 s'], [20, '20 s'], [30, '30 s'], [0, 'Sin límite']]
+  };
+  function leer(clave) {
+    try { return JSON.parse(localStorage.getItem(clave)); } catch { return null; }
+  }
+  function escribir(clave, datos) {
+    try { localStorage.setItem(clave, JSON.stringify(datos)); } catch { /* sin memoria se juega igual, pero no se guarda */ }
+  }
+  const ajustesValidos = a => !!a && Array.isArray(a.nombres) && a.nombres.length === 2 && a.nombres.every(n => typeof n === 'string' && n.trim()) &&
+    Object.keys(OPCIONES).every(campo => OPCIONES[campo].some(([v]) => v === a[campo]));
+  function ponerAjustes({ nombres, puntos, segundos }) { Object.assign(ajustes, { nombres: [...nombres], puntos, segundos }); }
+
+  // Se guarda al acabar cada turno: si se recarga a mitad de un duelo, se vuelve al momento anterior al ataque.
+  function guardarPartida(datos) { escribir(CLAVE_PARTIDA, { version: 1, ajustes, victorias, ...datos }); }
+  const guardarBatalla = b => guardarPartida({ batalla: b, estadisticas, cronica });
+  function borrarPartida() { try { localStorage.removeItem(CLAVE_PARTIDA); } catch { /* sin memoria no hay nada que borrar */ } }
+  function partidaGuardada() {
+    const p = leer(CLAVE_PARTIDA);
+    if (!p || p.version !== 1 || !ajustesValidos(p.ajustes)) return null;
+    if (!Array.isArray(p.victorias) || p.victorias.length !== 2 || !p.victorias.every(Number.isInteger)) return null;
+    if (p.batalla) return M.batallaValida(p.batalla) && M.estadisticasValidas(p.estadisticas) && Array.isArray(p.cronica) ? p : null;
+    return M.reclutamientoValido(p.reclutamiento) ? p : null;
+  }
+  function continuarPartida(p) {
+    ponerAjustes(p.ajustes);
+    victorias = p.victorias;
+    if (p.batalla) {
+      ({ batalla, estadisticas } = p);
+      cronica = p.cronica.map(String);
+      mostrarBatalla();
+      anunciar(`Turno de ${ajustes.nombres[batalla.turno]}`);
+    } else {
+      reclutamiento = p.reclutamiento;
+      pantallaReclutar();
+      anunciar(`Elige ${ajustes.nombres[reclutamiento.turno]}`);
+    }
+    scrollTo(0, 0);
+  }
 
   // ---------- Instalar como app ----------
   // El botón está siempre a la vista. Si el navegador permite instalar, abre su ventana; si no, explica cómo hacerlo.
@@ -83,6 +127,7 @@
   // ---------- Inicio ----------
   function pantallaInicio() {
     if (escena) escena.desmontar();
+    const guardada = partidaGuardada();
     const radios = (campo, valores) => valores.map(([v, texto]) => `
       <label class="opcion"><input type="radio" name="${campo}" value="${v}" ${ajustes[campo] === v ? 'checked' : ''}><span>${texto}</span></label>`).join('');
     app.className = 'inicio';
@@ -92,25 +137,38 @@
         <h1>Saber o Caer</h1>
         <p>Recluta un ejército, avanza por el tablero y gana cada duelo respondiendo preguntas. Vence quien derrote al rey rival.</p>
       </header>
+      ${guardada ? `<section class="panel guardada" aria-labelledby="titulo-guardada">
+        <div><h2 id="titulo-guardada">Partida a medias</h2><p>${esc(guardada.ajustes.nombres[0])} contra ${esc(guardada.ajustes.nombres[1])}, ${guardada.batalla ? 'en plena batalla' : 'reclutando'}.</p></div>
+        <button class="principal" id="continuar">Continuar partida</button></section>` : ''}
       <form id="ajustes" class="panel">
         <div class="nombres">
           ${[0, 1].map(j => `<label class="campo bando-${j}">Bando ${j === 0 ? 'rojo' : 'azul'}
             <input name="nombre${j}" maxlength="16" autocomplete="off" value="${nombre(j)}"></label>`).join('')}
         </div>
-        <fieldset><legend>Puntos para cada ejército</legend><div class="opciones">${radios('puntos', [[10, '10'], [15, '15'], [20, '20']])}</div></fieldset>
-        <fieldset><legend>Tiempo por pregunta</legend><div class="opciones">${radios('segundos', [[15, '15 s'], [20, '20 s'], [30, '30 s'], [0, 'Sin límite']])}</div></fieldset>
+        <fieldset><legend>Puntos para cada ejército</legend><div class="opciones">${radios('puntos', OPCIONES.puntos)}</div></fieldset>
+        <fieldset><legend>Tiempo por pregunta</legend><div class="opciones">${radios('segundos', OPCIONES.segundos)}</div></fieldset>
         <button class="principal">Reclutar ejércitos</button>
       </form>
       <button class="secundario" id="instalar" ${yaEsApp ? 'hidden' : ''}>Instalar como app</button>
       <details class="panel reglas"><summary>Cómo se juega</summary>${textoReglas()}</details>`;
     document.getElementById('instalar').addEventListener('click', instalar);
-    document.getElementById('ajustes').addEventListener('submit', e => {
+    if (guardada) document.getElementById('continuar').addEventListener('click', () => continuarPartida(guardada));
+    document.getElementById('ajustes').addEventListener('submit', async e => {
       e.preventDefault();
       const d = new FormData(e.target);
+      if (guardada) {
+        const v = await preguntarCapa(`<h2 id="titulo-ventana">¿Empezar otra partida?</h2><p>Se perderá la partida a medias.</p>
+          <div class="acciones"><button class="secundario" data-valor="no" data-foco>Volver</button><button class="principal" data-valor="si">Empezar otra</button></div>`);
+        cerrarCapa();
+        if (v !== 'si') return;
+      }
+      const antes = ajustes.nombres.join('\n');
       ajustes.nombres = [0, 1].map(j => d.get('nombre' + j).trim() || 'Jugador ' + (j + 1));
       if (ajustes.nombres[0].toLowerCase() === ajustes.nombres[1].toLowerCase()) ajustes.nombres[1] += ' (azul)';
       ajustes.puntos = Number(d.get('puntos'));
       ajustes.segundos = Number(d.get('segundos'));
+      if (ajustes.nombres.join('\n') !== antes) victorias = [0, 0];
+      escribir(CLAVE_AJUSTES, ajustes);
       empezarReclutamiento();
     });
     scrollTo(0, 0);
@@ -122,7 +180,8 @@
       <li><b>Mover:</b> una pieza por turno, girando cuando quieras. En diagonal no se avanza.</li>
       <li><b>Atacar:</b> pulsa un rival señalado. El ataque cuesta un paso y se hace desde una casilla contigua, sin diagonales. Si eliminas al defensor, ocupas su casilla.</li>
       <li><b>Duelo al mejor de tres:</b> en cada ronda, primero ataca y después defiende. Cada jugador responde una pregunta distinta del mismo tema y nivel. El atacante marca el tema. Cada acierto suma un punto.</li>
-      <li><b>Resultado:</b> gana quien más aciertos acumule en tres rondas. Con 2–0 tras dos rondas se termina antes. En empate nadie pierde vida.</li>
+      <li><b>Resultado:</b> gana quien más aciertos acumule en tres rondas. Con 2–0 tras dos rondas se termina antes.</li>
+      <li><b>Desempate:</b> si hay empate tras tres rondas, el atacante responde una última pregunta. Si acierta, gana el duelo; si falla, lo gana el defensor.</li>
       <li><b>Ayudas:</b> se aplica el mayor descarte de respuestas. El segundo intento del gólem se suma sin reiniciar el reloj.</li>
       <li><b>Daño:</b> quien pierde el duelo pierde una vida (dos si le ataca un dragón) y retrocede una casilla, si tiene hueco. Sin vidas, desaparece.</li>
       <li><b>Cámara:</b> arrastra para girar e inclinar el tablero. Acércate con la rueda del ratón o pellizcando con dos dedos.</li>
@@ -150,6 +209,7 @@
 
   function pantallaReclutar() {
     const r = reclutamiento, j = r.turno;
+    guardarPartida({ reclutamiento: r });
     const columna = k => `
       <section class="ejercito bando-${k} ${k === j ? 'activo' : ''}">
         <h2>${nombre(k)}</h2>
@@ -196,9 +256,17 @@
   // ---------- Batalla ----------
   function empezarBatalla() {
     batalla = M.crearBatalla(reclutamiento.ejercitos, 1 - reclutamiento.primero);
+    estadisticas = M.crearEstadisticas();
+    cronica = [];
+    mostrarBatalla();
+    apuntar(`Empieza ${ajustes.nombres[batalla.turno]}.`);
+    pintar();
+    guardarBatalla(batalla);
+  }
+
+  function mostrarBatalla() {
     seleccion = null;
     ocupado = false;
-    cronica = [];
     app.className = 'batalla';
     app.innerHTML = `
       <section class="lateral bando-1" id="lado-1"></section>
@@ -242,9 +310,8 @@
       const v = await preguntarCapa(`<h2 id="titulo-ventana">¿Abandonar la partida?</h2><p>Se perderá la batalla en curso.</p>
         <div class="acciones"><button class="secundario" data-valor="no" data-foco>Seguir jugando</button><button class="principal" data-valor="si">Abandonar</button></div>`);
       cerrarCapa();
-      if (v === 'si') pantallaInicio();
+      if (v === 'si') { borrarPartida(); pantallaInicio(); }
     });
-    apuntar(`Empieza ${ajustes.nombres[batalla.turno]}.`);
     prepararVista();
     scrollTo(0, 0);
   }
@@ -384,6 +451,7 @@
     if (bloqueado) apuntar(`${ajustes.nombres[1 - batalla.turno]} no puede mover y pierde el turno.`);
     else anunciar(`Turno de ${ajustes.nombres[batalla.turno]}`);
     pintar();
+    guardarBatalla(batalla);
   }
 
   async function atacar(atacante, defensor, desde) {
@@ -393,28 +461,32 @@
     pintar();
     if (desde.pasos && !sinAnimacion.matches) await espera(vista3D && escena ? 680 : 320);
 
-    const { gana, a, d } = await duelo(atacante, defensor);
+    const { gana, a, d, desempate } = await duelo(atacante, defensor);
     cerrarCapa();
     if (escena && vista3D) await escena.pelea(atacante.id, defensor.id, gana);
     const nA = M.TROPAS[atacante.tipo].nombre, nD = M.TROPAS[defensor.tipo].nombre;
     const r = M.resolverDuelo(batalla, atacante, defensor, gana);
-    let frase;
-    if (!gana) frase = `${nA} y ${nD} aguantan: nadie pierde vida.`;
-    else {
-      const vencedor = gana === 'atacante' ? atacante : defensor, nV = gana === 'atacante' ? nA : nD, nH = `${gana === 'atacante' ? nD : nA} de ${ajustes.nombres[1 - vencedor.jugador]}`;
-      frase = r.muere
-        ? `${nV} de ${ajustes.nombres[vencedor.jugador]} elimina a ${nH}.`
-        : `${nV} de ${ajustes.nombres[vencedor.jugador]} vence: ${nH} pierde ${plural(r.dano, 'vida', 'vidas')}${r.retrocede ? ' y retrocede' : ''}.`;
-    }
-    apuntar(`${a}–${d} · ${frase}`);
+    const [vencedor, nV, nP] = gana === 'atacante' ? [atacante, nA, nD] : [defensor, nD, nA];
+    const nH = `${nP} de ${ajustes.nombres[1 - vencedor.jugador]}`;
+    const frase = r.muere
+      ? `${nV} de ${ajustes.nombres[vencedor.jugador]} elimina a ${nH}.`
+      : `${nV} de ${ajustes.nombres[vencedor.jugador]} vence: ${nH} pierde ${plural(r.dano, 'vida', 'vidas')}${r.retrocede ? ' y retrocede' : ''}.`;
+    M.anotarDuelo(estadisticas, vencedor, r.dano);
+    apuntar(`${a}–${d}${desempate ? ' y desempate' : ''} · ${frase}`);
     pintar();
-    if (gana) await espera(sinAnimacion.matches ? 0 : 750);
-    const claseBando = gana ? 'bando-' + (gana === 'atacante' ? atacante : defensor).jugador : '';
-    await preguntarCapa(`<div class="desenlace ${claseBando}">
+    // Se guarda ya, con el turno pasado: recargar en la ventana del resultado no deshace el duelo.
+    if (batalla.ganador !== null) { victorias[batalla.ganador]++; borrarPartida(); }
+    else {
+      const despues = structuredClone(batalla);
+      M.pasarTurno(despues);
+      guardarBatalla(despues);
+    }
+    await espera(sinAnimacion.matches ? 0 : 750);
+    await preguntarCapa(`<div class="desenlace bando-${vencedor.jugador}">
         <div class="contendientes">
           ${[atacante, defensor].map(p => `<div class="${r.muere && r.herida === p ? 'caida' : ''}">${ficha(p.tipo, p.jugador)}${corazones(p.vidas, M.TROPAS[p.tipo].vidas)}</div>`).join('<span aria-hidden="true">contra</span>')}
         </div>
-        <h2 id="titulo-ventana">${gana ? 'Gana ' + nombre((gana === 'atacante' ? atacante : defensor).jugador) : 'Duelo sin vencedor'}</h2>
+        <h2 id="titulo-ventana">Gana ${nombre(vencedor.jugador)}${desempate ? ' en el desempate' : ''}</h2>
         ${marcador(atacante, a, d)}
         <p>${esc(frase)}</p>
         <div class="acciones"><button class="principal" data-valor="ok">${batalla.ganador === null ? 'Volver al tablero' : 'Ver victoria'}</button></div></div>`);
@@ -440,7 +512,7 @@
         <p class="nombre">${nombre(p.jugador)}</p><p>${i === 0 ? 'Ataca' : 'Defiende'}</p>${ventajas.map(v => `<p class="ventaja">${v}</p>`).join('')}</div>`;
     });
     await preguntarCapa(`<h2 id="titulo-ventana">Duelo al mejor de tres</h2>
-      <p>${atacante.tipo === 'bufon' ? 'Ruleta del bufón: ' + temas.map(t => TEMAS[t].nombre).join(' → ') : TEMAS[temas[0]].nombre}. Una pregunta por jugador y ronda. Gana quien más acierte.</p>
+      <p>${atacante.tipo === 'bufon' ? 'Ruleta del bufón: ' + temas.map(t => TEMAS[t].nombre).join(' → ') : TEMAS[temas[0]].nombre}. Una pregunta por jugador y ronda. Gana quien más acierte. Si hay empate, decide una última pregunta para ${nombre(atacante.jugador)}.</p>
       <div class="contendientes grandes">${presentacion.join('<span aria-hidden="true">contra</span>')}</div>
       <div class="acciones"><button class="principal" data-valor="ok">Pregunta para ${nombre(atacante.jugador)}</button></div>`);
 
@@ -451,17 +523,27 @@
       const [pa, pd] = sacarPregunta(tema, true);
       await preguntar(atacante, false, tema, ronda, pa, puntos, acierta => {
         a += Number(acierta);
+        M.anotarRespuesta(estadisticas, atacante.jugador, tema, acierta);
         return `Pregunta para ${nombre(defensor.jugador)}`;
       });
       await preguntar(defensor, true, tema, ronda, pd, puntos, acierta => {
         d += Number(acierta);
-        return M.resultado(ronda, a, d).terminado ? 'Ver el resultado' : `Ronda ${ronda + 1}: ${nombre(atacante.jugador)}`;
+        M.anotarRespuesta(estadisticas, defensor.jugador, tema, acierta);
+        const r = M.resultado(ronda, a, d);
+        return r.gana ? 'Ver el resultado' : r.terminado ? `Desempate: ${nombre(atacante.jugador)}` : `Ronda ${ronda + 1}: ${nombre(atacante.jugador)}`;
       });
       const resultado = M.resultado(ronda, a, d);
-      if (resultado.terminado) return resultado;
+      if (resultado.gana) return { ...resultado, desempate: false };
     }
+    const tema = temas[M.RONDAS - 1];
+    const acierta = await preguntar(atacante, false, tema, 0, sacarPregunta(tema), puntos, bien => {
+      M.anotarRespuesta(estadisticas, atacante.jugador, tema, bien);
+      return 'Ver el resultado';
+    });
+    return { gana: M.desempate(acierta), a, d, desempate: true };
   }
 
+  // ronda: 0 es la pregunta de desempate.
   function preguntar(pieza, defiende, tema, ronda, pregunta, puntos, registrar) {
     const ayuda = M.ayudas(batalla, pieza, defiende);
     const quitadas = M.respuestasQuitadas(pregunta, ayuda.quitar);
@@ -471,10 +553,11 @@
     return new Promise(resolver => {
       abrirCapa(`<div class="bando-${pieza.jugador}">
         <div class="pregunta-cabeza">${ficha(pieza.tipo, pieza.jugador)}
-          <div><p class="nombre">${nombre(pieza.jugador)}</p><p>Ronda ${ronda}/${M.RONDAS} · ${TEMAS[tema].nombre} · ${nivel[pregunta.nivel]}</p></div>
+          <div><p class="nombre">${nombre(pieza.jugador)}</p><p>${ronda ? `Ronda ${ronda}/${M.RONDAS}` : 'Desempate'} · ${TEMAS[tema].nombre} · ${nivel[pregunta.nivel]}</p></div>
           ${limite ? `<p class="reloj"><span class="solo-lector">Segundos: </span><span id="reloj">${limite}</span></p>` : ''}
         </div>
         ${puntos()}
+        ${ronda ? '' : '<p class="decisiva">Si aciertas, ganas el duelo. Si fallas, lo pierdes.</p>'}
         ${limite ? '<div class="barra" aria-hidden="true"><i id="barra"></i></div>' : ''}
         <h2 id="titulo-ventana" tabindex="-1" data-foco>${esc(pregunta.texto)}</h2>
         <div class="respuestas">${pregunta.opciones.map((o, i) => `<button data-i="${i}" ${quitadas.includes(o) ? 'disabled class="quitada"' : ''}><kbd>${i + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>
@@ -532,16 +615,34 @@
   }
 
   // ---------- Final ----------
+  function resumen() {
+    const { respuestas } = estadisticas, m = M.piezaDestacada(estadisticas);
+    const temas = Object.keys(TEMAS).filter(t => respuestas.some(r => r[t]));
+    const total = r => Object.values(r).reduce(([a, n], [b, k]) => [a + b, n + k], [0, 0]);
+    const celdas = cuentas => cuentas.map(c => `<td>${c ? `${c[0]} de ${c[1]}` : '–'}</td>`).join('');
+    return `${m ? `<div class="destacada bando-${m.jugador}">${ficha(m.tipo, m.jugador)}
+        <p><b>Pieza más valiosa:</b> ${M.TROPAS[m.tipo].nombre} de ${nombre(m.jugador)}. Ganó ${plural(m.duelos, 'duelo', 'duelos')} y quitó ${plural(m.dano, 'vida', 'vidas')}.</p></div>` : ''}
+      <table class="resumen"><caption>Aciertos</caption>
+        <thead><tr><th scope="col">Tema</th>${[0, 1].map(j => `<th scope="col" class="bando-${j}"><span>${nombre(j)}</span></th>`).join('')}</tr></thead>
+        <tbody>${temas.map(t => `<tr><th scope="row">${TEMAS[t].nombre}</th>${celdas(respuestas.map(r => r[t]))}</tr>`).join('')}</tbody>
+        <tfoot><tr><th scope="row">Total</th>${celdas(respuestas.map(total))}</tr></tfoot></table>
+      <p>Partidas ganadas</p>
+      <p class="marcador"><span>${nombre(0)}</span><b>${victorias[0]} – ${victorias[1]}</b><span>${nombre(1)}</span></p>`;
+  }
+
   async function pantallaFinal() {
     const g = batalla.ganador;
     const v = await preguntarCapa(`<div class="desenlace bando-${g}">
       <div class="corona">${ficha('rey', g)}</div>
       <h2 id="titulo-ventana">Victoria de ${nombre(g)}</h2>
       <p>El rey de ${nombre(1 - g)} ha caído.</p>
+      ${resumen()}
       <div class="acciones"><button class="secundario" data-valor="inicio">Cambiar ajustes</button><button class="principal" data-valor="revancha" data-foco>Jugar la revancha</button></div></div>`);
     cerrarCapa();
     if (v === 'revancha') empezarReclutamiento(); else pantallaInicio();
   }
 
+  const guardados = leer(CLAVE_AJUSTES);
+  if (ajustesValidos(guardados)) ponerAjustes(guardados);
   pantallaInicio();
 })();

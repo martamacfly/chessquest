@@ -73,6 +73,17 @@ async function probar() {
           await click('#siguiente button');
         }
       }
+      if (tipo === 'Bufón') {
+        assert.match(await pagina.locator('.pregunta-cabeza').innerText(), /Desempate/);
+        const correcta = await pagina.evaluate(() => {
+          const texto = document.querySelector('.pregunta h2').textContent;
+          const p = Object.values(PREGUNTAS).flatMap(t => t.preguntas).find(q => q[0] === texto);
+          return [...document.querySelectorAll('.respuestas button span')].findIndex(s => s.textContent === p[1]);
+        });
+        await click(`[data-i="${correcta}"]`);
+        await click('#siguiente button');
+        assert.match(await pagina.locator('.desenlace h2').innerText(), /en el desempate/);
+      }
       assert.equal(temas.size, tipo === 'Bufón' ? 3 : 1);
       assert.equal(await pagina.locator('.desenlace .marcador b').innerText(), tipo === 'Dragón' ? '2 – 0' : '3 – 3');
       await click('.desenlace [data-valor="ok"]');
@@ -80,7 +91,7 @@ async function probar() {
     const muestras = await pagina.evaluate(() => window.muestras);
     assert.deepEqual(muestras, { paso: true, vuelo: true, choque: true });
     assert.deepEqual(errores, []);
-    console.log(muestras, 'Victoria del dragón y empate del bufón en tres temas');
+    console.log(muestras, 'Victoria del dragón y desempate del bufón tras tres temas');
   } finally { await navegador.close(); }
 }
 probar().catch(e => { console.error(e); process.exitCode = 1; });

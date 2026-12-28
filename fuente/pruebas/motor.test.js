@@ -78,6 +78,50 @@ test('solo se cierra antes de la tercera ronda si la ventaja es insalvable', () 
   assert.deepEqual(M.resultado(3, 3, 3), { terminado: true, gana: null, a: 3, d: 3 });
 });
 
+test('tras un empate decide la última pregunta del atacante', () => {
+  assert.equal(M.desempate(true), 'atacante');
+  assert.equal(M.desempate(false), 'defensor');
+});
+
+test('las estadísticas cuentan aciertos por tema y destacan a quien más daño hace', () => {
+  const e = M.crearEstadisticas();
+  assert.equal(M.piezaDestacada(e), null);
+  M.anotarRespuesta(e, 0, 'cine', true);
+  M.anotarRespuesta(e, 0, 'cine', false);
+  M.anotarRespuesta(e, 1, 'arte', true);
+  assert.deepEqual(e.respuestas, [{ cine: [1, 2] }, { arte: [1, 1] }]);
+  const elfo = pieza(3, 'elfo', 1, 0, 0), dragon = pieza(4, 'dragon', 0, 1, 1);
+  M.anotarDuelo(e, elfo, 1);
+  M.anotarDuelo(e, dragon, 2);
+  assert.equal(M.piezaDestacada(e).tipo, 'dragon');
+  M.anotarDuelo(e, elfo, 1);
+  assert.deepEqual(M.piezaDestacada(e), { tipo: 'elfo', jugador: 1, duelos: 2, dano: 2 });
+  assert.ok(M.estadisticasValidas(JSON.parse(JSON.stringify(e))));
+  for (const mala of [null, {}, { respuestas: [{}], piezas: {} }, { respuestas: [{ cine: 3 }, {}], piezas: {} }, { respuestas: [{}, {}], piezas: { 1: { tipo: 'orco' } } }]) {
+    assert.equal(M.estadisticasValidas(mala), false);
+  }
+});
+
+test('una partida guardada se recupera igual y una estropeada se descarta', () => {
+  const copia = x => JSON.parse(JSON.stringify(x));
+  const r = M.crearReclutamiento(10, 0);
+  assert.ok(M.reclutamientoValido(copia(r)));
+  const b = M.crearBatalla([['rey', 'dragon'], ['rey', 'mago']], 1);
+  assert.deepEqual(copia(b), b);
+  assert.ok(M.batallaValida(copia(b)));
+  const estropeos = [
+    x => { x.lado = 7; }, x => { x.turno = 2; }, x => { x.ganador = 0; }, x => { x.piezas = null; },
+    x => { x.piezas[0].tipo = 'toString'; }, x => { x.piezas[0].x = 9; }, x => { x.piezas[0].vidas = 0; },
+    x => { x.piezas[0].vidas = 99; }, x => { x.piezas[1].id = 0; }, x => { x.piezas.shift(); },
+    x => { Object.assign(x.piezas[1], { x: x.piezas[0].x, y: x.piezas[0].y }); }
+  ];
+  estropeos.forEach((f, i) => { const x = copia(b); f(x); assert.equal(M.batallaValida(x), false, `caso ${i}`); });
+  assert.equal(M.batallaValida(null), false);
+  for (const f of [x => { x.turno = 5; }, x => { x.ejercitos[0] = []; }, x => { x.puntos = [7]; }, x => { x.plantado = [true, true]; }]) {
+    const x = copia(r); f(x); assert.equal(M.reclutamientoValido(x), false);
+  }
+});
+
 test('el mazo no repite hasta agotar el tema', () => {
   const sacar = M.crearMazo(PREGUNTAS, azarFijo(1));
   const n = PREGUNTAS.historia.preguntas.length;
