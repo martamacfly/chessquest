@@ -22,7 +22,7 @@ function abierta() {
   const cabeza = `<meta name="description" content="${DESCRIPCION}">
   <meta name="theme-color" content="#14211f">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ChessQuest">
+  <meta property="og:title" content="Saber o Caer">
   <meta property="og:description" content="${DESCRIPCION}">
   <meta property="og:url" content="${DIRECCION}">
   <meta property="og:image" content="${DIRECCION}compartir.jpg">

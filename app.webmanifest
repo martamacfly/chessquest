@@ -1,6 +1,6 @@
 {
-  "name": "ChessQuest",
-  "short_name": "ChessQuest",
+  "name": "Saber o Caer",
+  "short_name": "Saber o Caer",
   "description": "Juego de estrategia y preguntas para dos jugadores.",
   "lang": "es",
   "start_url": "./",

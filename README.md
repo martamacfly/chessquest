@@ -1,4 +1,4 @@
-# ChessQuest
+# Saber o Caer
 
 Juego de estrategia y preguntas para dos jugadores: recluta tu ejército de fantasía y gana cada duelo respondiendo.
 

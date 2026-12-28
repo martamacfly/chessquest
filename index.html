@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ChessQuest</title>
+  <title>Saber o Caer</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 24 3 9l7 6 6-11 6 11 7-6-1 15z' fill='%23e0b04a'/></svg>">
   <style>
 :root {
@@ -213,7 +213,7 @@ kbd { flex: none; width: 26px; height: 26px; display: grid; place-items: center;
 <meta name="description" content="Recluta tu ejército de fantasía y gana cada duelo respondiendo preguntas. Juego de estrategia gratis para dos jugadores.">
   <meta name="theme-color" content="#14211f">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ChessQuest">
+  <meta property="og:title" content="Saber o Caer">
   <meta property="og:description" content="Recluta tu ejército de fantasía y gana cada duelo respondiendo preguntas. Juego de estrategia gratis para dos jugadores.">
   <meta property="og:url" content="https://martamacfly.github.io/chessquest/">
   <meta property="og:image" content="https://martamacfly.github.io/chessquest/compartir.jpg">
@@ -2483,7 +2483,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const pasos = apple ? ['Abre esta página en Safari.', 'Pulsa el botón Compartir, el cuadrado con una flecha hacia arriba.', 'Elige «Añadir a pantalla de inicio».']
       : /Android/.test(n) ? ['Abre esta página en Chrome.', 'Pulsa el menú ⋮, arriba a la derecha.', 'Elige «Instalar aplicación» o «Añadir a pantalla de inicio».']
       : ['Abre esta página en Chrome o Edge.', 'Pulsa el icono de instalar, a la derecha de la barra de direcciones.', 'Si no aparece, busca la opción de instalar en el menú del navegador.'];
-    await preguntarCapa(`<h2 id="titulo-ventana">Instalar ChessQuest</h2>
+    await preguntarCapa(`<h2 id="titulo-ventana">Instalar Saber o Caer</h2>
       <ol class="pasos">${pasos.map(t => `<li>${t}</li>`).join('')}</ol>
       <p>Si ya lo tienes instalado, búscalo entre tus aplicaciones.</p>
       <div class="acciones"><button class="principal" data-valor="ok">Entendido</button></div>`);
@@ -2522,7 +2522,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     app.innerHTML = `
       <header class="portada">
         <div class="desfile" aria-hidden="true">${['enano', 'mago', 'rey'].map(t => ficha(t, 0)).join('')}${['dragon', 'elfo', 'golem'].map(t => ficha(t, 1)).join('')}</div>
-        <h1>ChessQuest</h1>
+        <h1>Saber o Caer</h1>
         <p>Recluta un ejército, avanza por el tablero y gana cada duelo respondiendo preguntas. Vence quien derrote al rey rival.</p>
       </header>
       <form id="ajustes" class="panel">
